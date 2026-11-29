@@ -194,7 +194,10 @@ web/src/
   `X-Method-Rate-Limit` and `Retry-After`.
 - Background tasks catch, log and continue; the UI shows each card's own error state.
 
-## 9. Security model
+## 9. Security mechanisms
+
+Assets, trust boundaries, threats and the rules every change follows are in
+[`SECURITY_MODEL.md`](SECURITY_MODEL.md); this section only describes how the pieces fit.
 
 - **Binding:** the backend listens on `127.0.0.1` only. LAN access is opt-in and always requires a token.
 - **Desktop:** the shell starts the sidecar with `--port 0 --token-stdin`; the sidecar reads a 256-bit
@@ -205,8 +208,8 @@ web/src/
   requests, no CORS; optional token for LAN mode.
 - **Secrets:** `SecretStorePort` with backends: Windows Credential Manager through keyring (desktop),
   `0600` JSON file in the data dir (Docker), environment variables and Docker secrets (read-only,
-  highest precedence). The API exposes only `{name, configured, masked}`. structlog has a redaction
-  processor for known secret names and `RGAPI-`/`sk-ant-` patterns.
+  highest precedence). The API exposes only `{name, configured, masked}`; logs go through a redaction
+  processor.
 - **TLS to the game:** Live Client and LCU use certificates signed by Riot's "LoL Game Engineering
   Certificate Authority" (`certs/riotgames.pem`). Chain verification is always on; the host-name check
   is relaxed only where the certificate cannot match (LCU certificate CN is `rclient`; Live Client

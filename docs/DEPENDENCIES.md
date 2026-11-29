@@ -4,12 +4,13 @@ Latest stable versions re-checked on **2026-11-29** against PyPI, the npm regist
 and GitHub releases (peer dependencies checked too). Manifests declare compatible ranges; lockfiles
 (`uv.lock`, `pnpm-lock.yaml`, `desktop/Cargo.lock`) pin exact versions. Before adding anything,
 re-check the latest release, prefer what is already here, and record non-obvious choices in an ADR.
-Update PRs are automated with Renovate (uv, pnpm, cargo, Dockerfile and Compose digests, GitHub
-Actions, pre-commit).
+Versions stay pinned and change deliberately ([ADR 0009](adr/0009-no-renovate-dependabot-security-updates.md)):
+Dependabot opens PRs only for known vulnerabilities, and the end of each milestone has one update pass
+(one PR, CI green) that re-checks every entry here.
 
-- `web/package.json` pins exact versions (it is an application); Renovate bumps them.
+- `web/package.json` pins exact versions (it is an application).
 - pnpm 12 enforces a minimum release age (packages published in the last day are rejected); keep it.
-  Renovate uses a matching `minimumReleaseAge`, so update PRs never fail on it.
+- Container images are pinned by tag and digest (Dockerfile `ARG`s, Compose `image:`).
 - Libraries listed below but not yet in a manifest are added in the milestone that needs them.
 
 ## Runtimes and tools
@@ -156,7 +157,8 @@ The sidecar is spawned with `std::process::Command` (one-folder build as a bundl
 
 ## GitHub Actions
 
-Pinned to full commit SHAs with the version in a comment (checked 2026-11-29); Renovate bumps them.
+Pinned to full commit SHAs with the version in a comment (checked 2026-11-29); bumped in the milestone
+update pass or by Dependabot security updates.
 
 | Action | Version | SHA |
 |---|---|---|

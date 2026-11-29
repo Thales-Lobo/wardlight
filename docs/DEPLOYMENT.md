@@ -119,7 +119,7 @@ Notes:
   `python:3.14-slim` with uv (binary copied from the official uv image) installing locked dependencies
   (`uv sync --frozen --no-dev`) and the built web assets.
 - Non-root user, data in `/data`, `HEALTHCHECK` via `wardlight healthcheck` (no curl), OCI labels,
-  `.dockerignore`. Base images pinned by tag, digests maintained by Renovate.
+  `.dockerignore`. Base images pinned by tag and digest, updated in the milestone dependency pass.
 - CI builds the image on every PR; releases publish `ghcr.io/thales-lobo/wardlight` for amd64 and arm64.
 
 ## 3. Local model lifecycle
