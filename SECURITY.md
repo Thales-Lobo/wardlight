@@ -15,6 +15,9 @@ Never include real API keys, Riot IDs or other personal data in a report: use pl
 
 ## Scope
 
+The threat model, trust boundaries and mitigations are in
+[`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md).
+
 Especially relevant:
 
 - leaks of API keys or other secrets (logs, API responses, crash reports, LLM prompts, files);
