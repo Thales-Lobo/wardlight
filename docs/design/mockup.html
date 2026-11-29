@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>● 18:42 · Wardlight (mockup)</title>
+<style>
+  :root {
+    --bg:#0B0F14; --surface:#121821; --surface-2:#18212D; --border:#243041;
+    --text:#E6EDF3; --muted:#8B98A9; --accent:#6CB6FF; --good:#4ADE80; --warn:#F5B942;
+    --bad:#F87171; --gold:#D4A84B; --radius:12px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:15px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+  .num { font-variant-numeric:tabular-nums; }
+  .app { max-width:1880px; margin:0 auto; padding:16px 20px 24px; }
+  header.top { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .brand { font-weight:600; font-size:17px; margin-right:6px; display:flex; align-items:center; gap:8px; }
+  .brand-mark { width:26px; height:26px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); display:grid; place-items:center; color:var(--accent); font-size:13px; font-weight:600; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:var(--surface); border:1px solid var(--border); color:var(--muted); font-size:13px; white-space:nowrap; }
+  .chip b { color:var(--text); font-weight:600; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); flex:none; }
+  .spacer { flex:1; }
+  button.toggle { background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:999px; padding:4px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  button.toggle[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  nav.tabs { display:flex; gap:4px; border-bottom:1px solid var(--border); margin-bottom:12px; overflow-x:auto; }
+  nav.tabs button { background:none; border:0; color:var(--muted); font:inherit; padding:8px 14px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  nav.tabs button.active { color:var(--text); border-bottom-color:var(--accent); }
+  nav.tabs button:focus-visible, button.toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .kbd { font-size:11px; color:var(--muted); border:1px solid var(--border); border-radius:4px; padding:0 4px; margin-left:6px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; min-width:0; }
+  .card h3 { font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+  .card h3 .right { margin-left:auto; text-transform:none; letter-spacing:0; font-weight:400; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .good-t { color:var(--good); } .warn-t { color:var(--warn); } .bad-t { color:var(--bad); }
+
+  /* Game tab: responsive grid */
+  .game { display:grid; gap:12px; grid-template-columns:repeat(12,1fr);
+    grid-template-areas:"h h h h h h h h h h h h" "l l l l l b b b b f f f" "m m m m p p p p r r r r"; }
+  .a-h{grid-area:h} .a-l{grid-area:l} .a-b{grid-area:b} .a-f{grid-area:f} .a-m{grid-area:m} .a-p{grid-area:p} .a-r{grid-area:r}
+  @media (max-width:1599px) { .game { grid-template-columns:1fr 1fr; grid-template-areas:"h h" "l b" "r p" "f m"; } }
+  @media (max-width:1023px) { .game { grid-template-columns:1fr; grid-template-areas:"h" "l" "r" "b" "f" "p" "m"; } }
+  body.compact .a-b, body.compact .a-f, body.compact .a-m, body.compact .a-p, body.compact .teams, body.compact .wincon { display:none; }
+  body.compact .game { grid-template-columns:1fr; grid-template-areas:"h" "l" "r"; max-width:560px; }
+  body.compact .tiles { grid-template-columns:repeat(4,1fr); }
+  body.compact .tile .v { font-size:22px; }
+
+  .match-head { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .vs { display:flex; align-items:center; gap:12px; }
+  .avatar { width:48px; height:48px; border-radius:12px; display:grid; place-items:center; font-weight:600; background:var(--surface-2); border:1px solid var(--border); }
+  .avatar.me { border-color:var(--accent); color:var(--accent); }
+  .teams { display:flex; flex-direction:column; gap:6px; }
+  .team { display:flex; gap:6px; align-items:center; }
+  .mini { width:28px; height:28px; border-radius:8px; display:grid; place-items:center; font-size:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted); }
+  .mini.ally { border-color:#2B4A6B; } .mini.enemy { border-color:#5A2E34; }
+  .mini.fed { outline:2px solid var(--warn); outline-offset:1px; color:var(--text); }
+  .wincon { flex:1; min-width:260px; border-left:1px solid var(--border); padding-left:20px; }
+  .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .phase-pill { padding:4px 10px; border-radius:999px; background:#16263A; color:var(--accent); font-size:13px; white-space:nowrap; }
+
+  .live { border-color:var(--accent); }
+  .situation { font-size:16px; margin-bottom:12px; }
+  .options { display:grid; gap:8px; }
+  .option { background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .option .t { font-weight:600; }
+  .option .why { font-size:14px; }
+  .option .when { color:var(--muted); font-size:13px; margin-top:2px; }
+  .option.changed { border-color:#2F5D8A; background:#132234; }
+  .watch { margin-top:12px; font-size:14px; padding:8px 10px; border-radius:8px; background:#2A2112; border:1px solid #4A3A1A; color:#F3D9A4; }
+
+  .path { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .item { width:44px; height:44px; border-radius:8px; border:1px solid var(--gold); background:#1B1A14; display:grid; place-items:center; font-size:12px; font-weight:600; color:var(--gold); position:relative; flex:none; }
+  .item.done::after { content:"✓"; position:absolute; right:-5px; bottom:-5px; background:var(--good); color:#06240F; width:16px; height:16px; border-radius:50%; font-size:10px; display:grid; place-items:center; }
+  .item.next { border-style:dashed; }
+  .arrow { color:var(--muted); }
+  .branch { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); margin-top:6px; background:var(--surface-2); }
+  .branch.active { border-color:var(--accent); background:#132234; }
+  .branch .item { width:34px; height:34px; font-size:11px; }
+  .branch .cond { font-size:13px; color:var(--muted); }
+  .tag { font-size:11px; padding:1px 6px; border-radius:999px; background:#16263A; color:var(--accent); margin-left:auto; white-space:nowrap; }
+  .quest { margin-top:12px; font-size:13px; color:var(--muted); }
+  .bar { height:6px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin-top:4px; }
+  .bar > span { display:block; height:100%; background:var(--accent); }
+
+  .att { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--border); }
+  .att:first-of-type { border-top:0; padding-top:0; }
+  .badge { flex:none; width:22px; height:22px; border-radius:6px; display:grid; place-items:center; font-size:12px; font-weight:700; }
+  .badge.warn { background:#3A2E14; color:var(--warn); } .badge.bad { background:#3A1A1D; color:var(--bad); }
+  .att .t { font-weight:600; font-size:14px; } .att .d { font-size:13px; color:var(--muted); }
+
+  ul.tips { list-style:none; display:grid; gap:8px; }
+  ul.tips li { padding-left:14px; position:relative; font-size:14px; }
+  ul.tips li::before { content:""; position:absolute; left:0; top:9px; width:6px; height:6px; border-radius:50%; background:var(--muted); }
+  .phases { display:grid; gap:8px; }
+  .phase { border:1px solid var(--border); border-radius:10px; padding:8px 10px; background:var(--surface-2); }
+  .phase.now { border-color:var(--accent); background:#132234; }
+  .phase .h { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--muted); flex-wrap:wrap; }
+  .phase.now .h { color:var(--accent); }
+  .phase .b { font-size:14px; }
+  .timebar { position:relative; height:6px; background:var(--surface-2); border-radius:999px; margin:2px 0 10px; }
+  .timebar .seg { position:absolute; top:0; bottom:0; border-right:2px solid var(--bg); }
+  .timebar .now { position:absolute; top:-4px; width:2px; height:14px; background:var(--accent); }
+
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; }
+  .tile .v { font-size:28px; font-weight:600; line-height:1.1; }
+  .tile .k { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .tile .m { font-size:13px; }
+
+  /* Models & Costs */
+  .costs { display:grid; gap:12px; grid-template-columns:repeat(12,1fr); }
+  .s-12{grid-column:span 12} .s-6{grid-column:span 6} .s-4{grid-column:span 4} .s-kpi{grid-column:span 2} .s-budget{grid-column:span 4}
+  @media (max-width:1599px) { .s-kpi{grid-column:span 3} .s-budget{grid-column:span 12} }
+  @media (max-width:1023px) { .costs > * { grid-column:span 12 !important; } }
+  .kpi .v { font-size:28px; font-weight:600; } .kpi .s { font-size:13px; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-weight:600; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:8px; border-bottom:1px solid var(--border); }
+  td { padding:9px 8px; border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:0; }
+  .scroll { overflow-x:auto; }
+  select { background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:14px; }
+  .btn { background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:5px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .btn.primary { border-color:var(--accent); color:var(--accent); }
+  .legend { display:flex; gap:14px; font-size:13px; color:var(--muted); margin-top:8px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .row:last-child { border-bottom:0; }
+  .row.current { color:var(--accent); }
+  .pill { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted); }
+  .pill.ok { color:var(--good); border-color:#1F4A30; }
+  .placeholder { padding:40px; text-align:center; color:var(--muted); }
+  .hidden { display:none !important; }
+  footer { margin-top:16px; font-size:12px; color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="brand-mark">W</span>Wardlight</div>
+    <span class="chip"><span class="dot"></span><b>In game</b> <span class="num">18:42</span></span>
+    <span class="chip">Today <b class="num">2W 1L</b> · game <b class="num">3 of 4</b></span>
+    <span class="spacer"></span>
+    <span class="chip">Live: <b>Haiku 5.5</b> · Post-game: <b>Sonnet 5.5</b></span>
+    <button class="toggle" id="compact" aria-pressed="false">Compact <span class="kbd">C</span></button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="game" role="tab">Game<span class="kbd">1</span></button>
+    <button data-tab="post" role="tab">Post-game<span class="kbd">2</span></button>
+    <button data-tab="progress" role="tab">Progress<span class="kbd">3</span></button>
+    <button data-tab="costs" role="tab">Models &amp; Costs<span class="kbd">4</span></button>
+    <button data-tab="settings" role="tab">Settings<span class="kbd">5</span></button>
+  </nav>
+
+  <!-- GAME TAB -->
+  <section id="tab-game" class="game">
+    <div class="card a-h">
+      <div class="match-head">
+        <div class="vs">
+          <div class="avatar me">LB</div>
+          <div><div style="font-weight:600">LeBlanc</div><div class="small muted">mid · you</div></div>
+          <div class="muted">vs</div>
+          <div class="avatar">GR</div>
+          <div><div style="font-weight:600">Graves</div><div class="small muted">mid · lane opponent</div></div>
+        </div>
+        <div class="teams">
+          <div class="team"><span class="small muted" style="width:56px">Allies</span>
+            <span class="mini ally">SH</span><span class="mini ally">KA</span><span class="mini ally" style="color:var(--accent)">LB</span><span class="mini ally">XA</span><span class="mini ally">TH</span></div>
+          <div class="team"><span class="small muted" style="width:56px">Enemies</span>
+            <span class="mini enemy fed" title="6/2">TE</span><span class="mini enemy">ZA</span><span class="mini enemy">GR</span><span class="mini enemy fed" title="2 items">VA</span><span class="mini enemy">LU</span></div>
+        </div>
+        <div class="wincon">
+          <div class="label">Win condition</div>
+          <div>Build a lead before 30 min: Vayne and Teemo scale better than your comp.</div>
+        </div>
+        <span class="phase-pill">Mid game · 14–25 min</span>
+      </div>
+    </div>
+
+    <div class="card a-l live">
+      <h3><span class="dot"></span>Live now <span class="right small muted">updated <span class="num">12</span> s ago</span></h3>
+      <p class="situation">You are +31 CS over Graves with Luden's done. Teemo is 6/2 top and Vayne finished her 2nd item.</p>
+      <div class="options">
+        <div class="option changed">
+          <div class="t">River pressure with your jungler</div>
+          <div class="why">LeBlanc's strongest window lasts until about 25 min, and the next dragon is the contested objective.</div>
+          <div class="when">Applies when: the mid wave is pushed into their tower.</div>
+        </div>
+        <div class="option">
+          <div class="t">Side-lane push with vision</div>
+          <div class="why">Turns your farm lead into a tower without a 5v5 fight while Vayne scales.</div>
+          <div class="when">Applies when: Zac and Lulu show on the other side of the map.</div>
+        </div>
+        <div class="option">
+          <div class="t">Hold mid with the team</div>
+          <div class="why">With Teemo ahead, scattered fights favor him; grouped, you pick the target.</div>
+          <div class="when">Applies when: neither Zac nor Lulu is visible.</div>
+        </div>
+      </div>
+      <div class="watch">Watch out: Zac and Lulu missing from the map is what kills a LeBlanc who goes deep.</div>
+    </div>
+
+    <div class="card a-b">
+      <h3>Build <span class="right small muted">patch 26.23</span></h3>
+      <div class="path">
+        <div class="item done" title="Doran's Ring">DR</div><span class="arrow">›</span>
+        <div class="item done" title="Luden's Companion">LU</div><span class="arrow">›</span>
+        <div class="item next" title="Shadowflame">SF</div><span class="arrow">›</span>
+        <div class="item" title="Rabadon's Deathcap" style="opacity:.6">RB</div>
+      </div>
+      <div class="small muted" style="margin-bottom:4px">3rd item, depending on the game:</div>
+      <div class="branch active"><div class="item" title="Zhonya's Hourglass">ZH</div>
+        <div><div>Zhonya's Hourglass</div><div class="cond">If Graves and Vayne are the main threat</div></div><span class="tag">favored now</span></div>
+      <div class="branch"><div class="item" title="Banshee's Veil">BV</div>
+        <div><div>Banshee's Veil</div><div class="cond">If Zac is the one who keeps catching you</div></div></div>
+      <div class="branch"><div class="item" title="Void Staff">VS</div>
+        <div><div>Void Staff</div><div class="cond">If two or more buy magic resist</div></div></div>
+      <div class="quest">Mid lane quest: tier 3 boots and +6% AP <span class="num" style="float:right">82%</span>
+        <div class="bar"><span style="width:82%"></span></div></div>
+    </div>
+
+    <div class="card a-f">
+      <h3>Focus</h3>
+      <div class="att"><span class="badge warn">!</span><div><div class="t">3 wards before 10 min</div><div class="d">Last 5 games: 1.4 on average (LeBlanc Emerald: 3)</div></div></div>
+      <div class="att"><span class="badge bad">!</span><div><div class="t">Deaths after 30 min</div><div class="d">Last 5 games: 1.8 per game. Target: 1 or fewer</div></div></div>
+      <div class="att"><span class="badge warn">!</span><div><div class="t">Use the level 6 window</div><div class="d">KP at 15 min: 26% (LeBlanc average: 38%)</div></div></div>
+    </div>
+
+    <div class="card a-m">
+      <h3>Matchup · LeBlanc vs Graves</h3>
+      <ul class="tips">
+        <li>He wins long trades: trade short with W and return with W.</li>
+        <li>Levels 2 and 3 are his; your power starts at 6.</li>
+        <li>His dash breaks your chain: hold E until he uses it.</li>
+        <li>With the wave pushed, you reach the river first.</li>
+      </ul>
+    </div>
+
+    <div class="card a-p">
+      <h3>Plan by phase <span class="right small muted num">18:42</span></h3>
+      <div class="timebar">
+        <div class="seg" style="left:0;width:35%;background:#1D2A3A"></div>
+        <div class="seg" style="left:35%;width:27.5%;background:#23415F"></div>
+        <div class="seg" style="left:62.5%;width:37.5%;background:#1D2A3A"></div>
+        <div class="now" style="left:46.7%"></div>
+      </div>
+      <div class="phases">
+        <div class="phase"><div class="h"><span>Laning · 0–14</span><span>CS at 10: <b class="good-t num">79</b> · wards: <b class="bad-t num">1</b></span></div>
+          <div class="b muted">70+ CS at 10, 3 wards, a play at level 6 with the wave pushed.</div></div>
+        <div class="phase now"><div class="h"><span>Mid game · 14–25</span><span>now</span></div>
+          <div class="b">Goal: catch isolated targets near dragon; side lanes only with vision.</div></div>
+        <div class="phase"><div class="h"><span>Late game · 25+</span><span></span></div>
+          <div class="b muted">Goal: close the game with the team; LeBlanc falls off after 35 min.</div></div>
+      </div>
+    </div>
+
+    <div class="card a-r">
+      <h3>Your pace</h3>
+      <div class="tiles">
+        <div class="tile"><div class="k">CS</div><div class="v num">138</div><div class="m warn-t">target at 20: 142</div></div>
+        <div class="tile"><div class="k">KP</div><div class="v num">31%</div><div class="m warn-t">avg at 20: 41%</div></div>
+        <div class="tile"><div class="k">Deaths</div><div class="v num">2</div><div class="m good-t">avg at 20: 3.2</div></div>
+        <div class="tile"><div class="k">Vision</div><div class="v num">14</div><div class="m muted">0.75 per min</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELS & COSTS TAB -->
+  <section id="tab-costs" class="costs hidden">
+    <div class="card kpi s-kpi"><h3>Today</h3><div class="v num">$0.26</div><div class="s">3 games</div></div>
+    <div class="card kpi s-kpi"><h3>Last 30 days</h3><div class="v num">$4.55</div><div class="s">53 games</div></div>
+    <div class="card kpi s-kpi"><h3>This month</h3><div class="v num">$4.31</div><div class="s">since Nov 1</div></div>
+    <div class="card kpi s-kpi"><h3>Projection</h3><div class="v num">$4.62</div><div class="s">at your current pace</div></div>
+    <div class="card kpi s-budget"><h3>Monthly budget <span class="right num">$8.00</span></h3>
+      <div class="v num">54%</div><div class="bar" style="height:8px"><span style="width:54%"></span></div>
+      <div class="s" style="margin-top:6px">Warning at 80%. At 100% every feature switches to the local model.</div></div>
+
+    <div class="card s-6">
+      <h3>Model per feature</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Feature</th><th>Model</th><th>Avg cost</th><th>Latency</th></tr></thead>
+        <tbody>
+          <tr><td>Pre-game</td><td><select><option>Local · qwen3:8b</option><option selected>Claude Haiku 5.5</option><option>Claude Sonnet 5.5</option><option>Claude Opus 5.5</option></select></td><td class="num">$0.002 / game</td><td class="num">2.1 s</td></tr>
+          <tr><td>Live</td><td><select><option>Local · qwen3:8b</option><option selected>Claude Haiku 5.5</option><option>Claude Sonnet 5.5</option><option>Claude Opus 5.5</option></select></td><td class="num">$0.019 / game</td><td class="num">1.4 s</td></tr>
+          <tr><td>Post-game</td><td><select><option>Local · qwen3:8b</option><option>Claude Haiku 5.5</option><option selected>Claude Sonnet 5.5</option><option>Claude Opus 5.5</option></select></td><td class="num">$0.065 / game</td><td class="num">9.8 s</td></tr>
+          <tr><td>Weekly review</td><td><select><option>Local · qwen3:8b</option><option>Claude Haiku 5.5</option><option selected>Claude Sonnet 5.5</option><option>Claude Opus 5.5</option></select></td><td class="num">$0.14 / week</td><td class="num">18 s</td></tr>
+        </tbody>
+      </table></div>
+      <div class="small muted" style="margin-top:10px">Live reads: at most one every 45 s, capped at 25 per game.</div>
+    </div>
+
+    <div class="card s-6">
+      <h3>Daily spend <span class="right small muted">last 14 days</span></h3>
+      <svg id="chart" width="100%" height="190" role="img" aria-label="Daily spend"></svg>
+      <div class="legend"><span><i style="background:#3A6EA5"></i>Pre-game</span><span><i style="background:#6CB6FF"></i>Live</span><span><i style="background:#D4A84B"></i>Post-game</span><span><i style="background:#9B8AFB"></i>Weekly</span></div>
+    </div>
+
+    <div class="card s-6">
+      <h3>Local models <span class="right small muted">Ollama · detected NVIDIA GPU, 12 GB VRAM</span></h3>
+      <div class="row"><span><b>qwen3:8b</b> <span class="muted small">5.2 GB · Q4</span></span><span class="pill ok">installed · loaded</span><button class="btn">Benchmark</button></div>
+      <div class="row"><span><b>gemma4:12b</b> <span class="muted small">8.1 GB · recommended for 12 GB</span></span>
+        <span style="flex:1;max-width:220px"><span class="small muted">Installing 42%</span><span class="bar" style="display:block"><span style="width:42%"></span></span></span><button class="btn">Cancel</button></div>
+      <div class="row"><span><b>qwen3.5:4b</b> <span class="muted small">4.0 GB · fastest, lower quality</span></span><button class="btn primary">Install</button></div>
+      <div class="small muted" style="margin-top:8px">Model tags are examples; the app reads its recommendations from config/local-models.yaml.</div>
+    </div>
+
+    <div class="card s-6">
+      <h3>Simulator <span class="right small muted">50 games per month</span></h3>
+      <div class="row"><span>Everything local</span><span class="num">$0.00</span></div>
+      <div class="row"><span>Everything on Haiku 5.5</span><span class="num">$1.21</span></div>
+      <div class="row current"><span>Current setup</span><span class="num">$4.83</span></div>
+      <div class="row"><span>Everything on Sonnet 5.5</span><span class="num">$24.16</span></div>
+      <div class="row"><span>Everything on Opus 5.5</span><span class="num">$48.32</span></div>
+      <div class="small muted" style="margin-top:8px">Uses your real token counts and the price table from 2026-11-28.</div>
+    </div>
+
+    <div class="card s-12">
+      <h3>Recent calls</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Time</th><th>Feature</th><th>Model</th><th>Tokens in / out</th><th>Cost</th><th>Latency</th><th>Prompt</th></tr></thead>
+        <tbody>
+          <tr><td class="num">20:41:07</td><td>Live</td><td>Haiku 5.5</td><td class="num">6,112 / 284</td><td class="num">$0.0008</td><td class="num">1.3 s</td><td class="num">live@v3</td></tr>
+          <tr><td class="num">20:40:02</td><td>Live</td><td>Haiku 5.5</td><td class="num">6,087 / 301</td><td class="num">$0.0008</td><td class="num">1.5 s</td><td class="num">live@v3</td></tr>
+          <tr><td class="num">20:22:15</td><td>Pre-game</td><td>Haiku 5.5</td><td class="num">9,830 / 1,192</td><td class="num">$0.0016</td><td class="num">2.2 s</td><td class="num">pregame@v2</td></tr>
+          <tr><td class="num">20:14:49</td><td>Post-game</td><td>Sonnet 5.5</td><td class="num">19,640 / 2,418</td><td class="num">$0.0635</td><td class="num">9.6 s</td><td class="num">postgame@v4</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tab-post" class="hidden card placeholder">Post-game: 3 lessons, death timeline on a map, metrics vs champion benchmarks (docs/SPEC.md §7.2).</section>
+  <section id="tab-progress" class="hidden card placeholder">Progress: weekly trends, champion pool, session patterns, weekly review (docs/SPEC.md §7.3).</section>
+  <section id="tab-settings" class="hidden card placeholder">Settings: Riot accounts, keys, connectivity, limits, goals, language (docs/SPEC.md §7.5).</section>
+
+  <footer>
+    <span>Mockup with sample data. Real item and champion icons come from Data Dragon.</span>
+    <span style="max-width:900px">Wardlight isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</span>
+  </footer>
+</div>
+
+<script>
+  const tabs = document.querySelectorAll('nav.tabs button');
+  const names = ['game','post','progress','costs','settings'];
+  const show = (name) => {
+    tabs.forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    names.forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+    if (name === 'costs') drawChart();
+  };
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+  const compactBtn = document.getElementById('compact');
+  const toggleCompact = () => {
+    const on = document.body.classList.toggle('compact');
+    compactBtn.setAttribute('aria-pressed', String(on));
+    if (on) show('game');
+  };
+  compactBtn.addEventListener('click', toggleCompact);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'c' || e.key === 'C') return toggleCompact();
+    const i = Number(e.key) - 1;
+    if (i >= 0 && i < names.length) show(names[i]);
+  });
+  window.addEventListener('resize', () => { if (!document.getElementById('tab-costs').classList.contains('hidden')) drawChart(); });
+
+  function drawChart() {
+    const days = [
+      [0.004,0.04,0.13,0],[0,0,0,0],[0.006,0.06,0.20,0],[0.002,0.02,0.07,0.14],[0.008,0.08,0.26,0],
+      [0.004,0.04,0.13,0],[0,0,0,0],[0.006,0.06,0.20,0],[0.010,0.10,0.33,0],[0.002,0.02,0.07,0.14],
+      [0.004,0.04,0.13,0],[0.006,0.06,0.20,0],[0,0,0,0],[0.006,0.057,0.195,0]
+    ];
+    const colors = ['#3A6EA5','#6CB6FF','#D4A84B','#9B8AFB'];
+    const svg = document.getElementById('chart');
+    const W = Math.max(svg.getBoundingClientRect().width, 320), H = 190, pad = 34, max = 0.45;
+    const bw = (W - pad) / days.length - 8;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    let out = '';
+    [0, 0.15, 0.30, 0.45].forEach(v => {
+      const y = H - 20 - (v / max) * (H - 30);
+      out += `<line x1="${pad}" x2="${W}" y1="${y}" y2="${y}" stroke="#243041" stroke-width="1"/>`;
+      out += `<text x="0" y="${y + 4}" fill="#8B98A9" font-size="11">$${v.toFixed(2)}</text>`;
+    });
+    days.forEach((d, i) => {
+      let y = H - 20;
+      const x = pad + 4 + i * (bw + 8);
+      d.forEach((v, k) => {
+        const h = (v / max) * (H - 30);
+        y -= h;
+        if (h > 0) out += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="${colors[k]}" rx="2"/>`;
+      });
+    });
+    svg.innerHTML = out;
+  }
+</script>
+</body>
+</html>
