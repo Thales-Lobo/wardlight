@@ -15,7 +15,7 @@ repos:
       - id: check-json
       - id: check-toml
       - id: check-yaml
-        args: [--allow-multiple-documents] # pnpm 12 lockfiles
+        args: [--allow-multiple-documents, --unsafe] # pnpm 12 lockfiles; Compose `!reset` tags
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: mixed-line-ending

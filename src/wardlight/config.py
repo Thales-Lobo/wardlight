@@ -49,6 +49,7 @@ class Settings(BaseSettings):
         env_prefix="WARDLIGHT_",
         env_file=".env",
         env_file_encoding="utf-8",
+        env_ignore_empty=True,  # `WARDLIGHT_API_TOKEN=` in .env means unset, never an empty token
         extra="ignore",
     )
 

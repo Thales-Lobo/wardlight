@@ -1,0 +1,59 @@
+# Wardlight with Docker Compose (development, CI, self-hosting). Players use the desktop app.
+# Overrides: compose.hostnet.yaml (WSL mirrored networking, mode B), compose.gpu.yaml (NVIDIA),
+# compose.amd.yaml (AMD ROCm on native Linux). Pick them with COMPOSE_FILE in .env.
+# Requires Docker Compose 2.24+. See docs/DEPLOYMENT.md.
+name: wardlight
+
+services:
+  app:
+    image: ghcr.io/thales-lobo/wardlight:${WARDLIGHT_VERSION:-latest}
+    build:
+      context: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      WARDLIGHT_LIVE_CLIENT_URL: ${WARDLIGHT_LIVE_CLIENT_URL:-https://host.docker.internal:2999}
+      WARDLIGHT_LCU_LOCKFILE: /lol/lockfile
+      WARDLIGHT_OLLAMA_URL: ${WARDLIGHT_OLLAMA_URL:-http://ollama:11434}
+      WARDLIGHT_PUBLIC_ORIGINS: '["http://127.0.0.1:${WARDLIGHT_PORT:-8765}","http://localhost:${WARDLIGHT_PORT:-8765}"]'
+    ports:
+      - "127.0.0.1:${WARDLIGHT_PORT:-8765}:8765"
+    volumes:
+      - wardlight-data:/data
+      - type: bind
+        source: ${LOL_INSTALL_DIR:-./.lol-not-configured}
+        target: /lol
+        read_only: true
+        bind:
+          create_host_path: true
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      ollama:
+        condition: service_healthy
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.40.19
+    profiles: ["local-llm"]
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  wardlight-data:
+  ollama-models:

@@ -45,7 +45,7 @@ live read and the review on its own.
 
 ## Run with Docker (advanced)
 
-For development, testing or self-hosting. Requirements: Docker with Compose 2.20+, League of Legends on
+For development, testing or self-hosting. Requirements: Docker with Compose 2.24+, League of Legends on
 the same machine (for live features), a Riot API key, optionally a Claude API key.
 
 ```bash

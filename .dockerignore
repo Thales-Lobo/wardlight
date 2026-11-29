@@ -1,0 +1,15 @@
+# Allow-list: only what the image build needs.
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+!src/**
+!certs/riotgames.pem
+!web/**
+web/node_modules
+web/dist
+web/coverage
+**/__pycache__
+**/*.pyc
