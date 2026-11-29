@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
 # Wardlight backend + built web UI. Docker is for development, CI and self-hosting; players use the
-# desktop app (docs/DEPLOYMENT.md). Base images are pinned by tag; Renovate pins digests.
+# desktop app (docs/DEPLOYMENT.md). Base images are pinned by tag and digest (multi-arch index), updated
+# in the dependency pass at the end of each milestone (docs/DEPENDENCIES.md).
 
-ARG NODE_IMAGE=node:26.13.1-trixie-slim
-ARG PYTHON_IMAGE=python:3.14.10-slim-trixie
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.10
+ARG NODE_IMAGE=node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
+ARG PYTHON_IMAGE=python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f
 
 FROM ${UV_IMAGE} AS uv
 
