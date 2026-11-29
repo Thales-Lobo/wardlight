@@ -24,6 +24,16 @@
    push or deletion, 0 required approvals (single maintainer; the agent merges its own PRs once CI is
    green).
 
+## Implementation notes (2026-11-29)
+
+- release-please runs with `GITHUB_TOKEN` ("Allow GitHub Actions to create pull requests" is on). PRs
+  opened with `GITHUB_TOKEN` do not trigger workflows, so the release workflow dispatches `ci.yml` on
+  the release branch (`workflow_dispatch` is allowed with `GITHUB_TOKEN`); the resulting `ok` check
+  satisfies the ruleset. No personal access token is needed.
+- Versions bumped by release-please: `pyproject.toml`, `uv.lock` (project entry) and
+  `web/package.json`; the desktop files join when the shell exists (M1).
+- Renovate waits 3 days after a release (`minimumReleaseAge`), above pnpm's own 1-day policy.
+
 ## Consequences
 
 - Conventional Commit titles are mandatory (squash merge uses the PR title); a commit-msg hook checks them.
