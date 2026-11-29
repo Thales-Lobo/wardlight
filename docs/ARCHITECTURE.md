@@ -47,12 +47,14 @@ Enforced in CI by import-linter contracts in `pyproject.toml` (layers, forbidden
 `domain` and `application`, independence of inbound and outbound adapters).
 
 ### Domain (`domain/`)
+
 Pure functions and immutable `@dataclass(frozen=True, slots=True)` types: identifiers (`Platform`,
 `Region`, `RiotId`, `MatchId`), lifecycle (`GamePhase` and the transition function), match and timeline
 models, metrics, benchmark math, focus-point rules, guardrails, pricing math, and domain errors.
 No I/O, no clocks (time is passed in), no randomness.
 
 ### Application (`application/`)
+
 - `ports/`: `typing.Protocol` interfaces the use cases depend on: `LiveClientPort`, `LcuPort`,
   `RiotApiPort`, `CatalogPort` (Data Dragon), `LlmProviderPort`, repositories (`MatchRepository`,
   `LlmCallRepository`, ...), `SecretStorePort`, `ClockPort`, `RecordingSinkPort`, `SystemProbePort`.
@@ -62,6 +64,7 @@ No I/O, no clocks (time is passed in), no randomness.
 - `llm/`: `LLMRouter`, prompt assembly, output schemas, validation and fallback (section 6).
 
 ### Adapters (`adapters/`)
+
 - `inbound/api/`: FastAPI app factory, routers per feature, SSE stream, auth middleware, static files.
   Routes translate HTTP to use-case calls; no business logic.
 - `inbound/cli/`: typer app (`serve`, `doctor`, `setup`, `record`, `replay`, `models`, `benchmarks`,
@@ -70,11 +73,13 @@ No I/O, no clocks (time is passed in), no randomness.
   domain types and external failures into domain errors (section 8).
 
 ### Composition root (`bootstrap.py`)
+
 `build_app(settings) -> App` constructs every adapter and use case with constructor injection and
 returns the object graph the inbound adapters use. No service locators, no global singletons, no
 module-level state. Tests build the same graph with fakes.
 
 ### Configuration (`config.py`)
+
 One typed `Settings` object (pydantic-settings, prefix `WARDLIGHT_`). Read once at startup by the
 entry point and passed to `build_app`. Nothing else reads environment variables. Secrets are not
 settings: they come from the secret store (section 9). Every variable is documented in `.env.example`.
@@ -135,6 +140,7 @@ Typed, in-process, asyncio. Events are frozen dataclasses in `application/events
 ## 6. LLM
 
 `LLMRouter.run(feature, context) -> ValidatedResult[T]` is the only way to call a model:
+
 1. resolve provider and model from the per-feature setting; apply the monthly budget (over budget →
    local provider and a `BudgetExceeded` event the UI shows);
 2. render the versioned prompt for the feature with a context built by code (profile, Data Dragon

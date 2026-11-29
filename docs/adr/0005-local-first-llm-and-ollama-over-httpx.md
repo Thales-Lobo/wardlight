@@ -4,11 +4,13 @@
 - Status: accepted
 
 ## Context
+
 The maintainer wants a free setup first: only the local provider until a Claude key is added. Users
 choose a model per feature. Ollama runs as Ollama for Windows (desktop), as a Compose service (Docker)
 or anywhere reachable.
 
 ## Decision
+
 - Without a Claude key every feature uses the local model; Claude defaults (Haiku for pre-game and
   live, Sonnet for post-game and weekly) apply only once a key exists. The Anthropic provider is built
   fully and tested with mocks.
@@ -22,5 +24,6 @@ or anywhere reachable.
   grounding, latency) and recorded in a later ADR.
 
 ## Consequences
+
 - We follow Ollama API changes ourselves; contract tests on recorded responses catch breakage.
 - `config/local-models.yaml` lists verified tags per memory tier.

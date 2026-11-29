@@ -5,6 +5,7 @@ compact mode, `1`–`5` for tabs). It sets the direction, not pixel-perfect outp
 colors and components.
 
 ## Context of use
+
 - Wardlight is a desktop window (Tauri) or a browser tab (Docker mode); the UI is the same.
 - The player decides where the window lives: a second monitor, a corner of the main screen, or minimized
   and opened between games. Nothing assumes a specific monitor setup.
@@ -13,6 +14,7 @@ colors and components.
 - Nothing pulls the eye without reason: no looping animation, no flashing, no sounds by default.
 
 ## Principles
+
 1. **Glance hierarchy:** each card has exactly one primary piece of information.
 2. **Color means state** (good, warning, bad, live). Never decorative. Every color is paired with an icon or
    text (color-blind safe).
@@ -22,6 +24,7 @@ colors and components.
    only for items, champions and runes.
 
 ## Layouts
+
 | Width | Game tab layout |
 |---|---|
 | ≥ 1600 px | 12-column grid (see table below) |
@@ -46,6 +49,7 @@ in game (full), post-game (link to the review). The browser tab title and favico
 ("● 18:42 · Wardlight").
 
 ## Tokens
+
 | Token | Dark | Use |
 |---|---|---|
 | `bg` | `#0B0F14` | page background |
@@ -66,6 +70,7 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - Define light-theme equivalents for every token.
 
 ## Global structure
+
 - **Top bar:** app name, state chip (Idle / Champ select / Loading / In game 18:42 / Post-game), today's
   session chip ("Today 2W 1L · game 3 of 4"), active models, compact-mode toggle.
 - **Tabs:** Game · Post-game · Progress · Models & Costs · Settings. Shortcuts 1–5; `C` toggles compact mode.
@@ -77,6 +82,7 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - **Footer:** Riot legal boilerplate, version, link to System status.
 
 ## Desktop window and tray
+
 - **Window:** title "Wardlight"; minimum size 360×480 (compact mode fits); size, position and maximized
   state remembered per monitor; opens where it was last closed. Dark title bar follows the theme.
 - **Close button hides to the tray** (first time only, a one-line hint explains it). Quit is in the tray
@@ -94,6 +100,7 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - **Updates:** a small top-bar chip "Update available"; installing asks first and restarts the app.
 
 ## Components
+
 - `Card` (title, optional action, empty / loading / error states).
 - `LiveRead` (situation + 2–3 `OptionCard` with title, why, applies when).
 - `BuildPath` (Data Dragon icons, arrows, conditional branches).
@@ -106,10 +113,12 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - `SetupWizard` steps and `StatusCheck` rows for the doctor.
 
 ## Models & Costs tab
+
 Row 1: four `MetricTile`s (today, 30 days, this month, month projection) and `BudgetBar`.
 Row 2: "Model per feature" table and daily spend chart. Row 3: local models (installed + recommended, with
 install buttons), simulator, recent calls. USD plus optional second currency.
 
 ## Accessibility and quality
+
 - AA contrast minimum, visible focus, keyboard navigation for tabs and controls.
 - Test with replay data, long localized item names, narrow windows and error states.

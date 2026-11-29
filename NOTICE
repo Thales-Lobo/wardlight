@@ -1,0 +1,11 @@
+Wardlight
+Copyright 2026 The Wardlight Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Wardlight isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or
+anyone officially involved in producing or managing Riot Games properties. Riot Games, and all
+associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
+certs/riotgames.pem is Riot Games' public root certificate for the League of Legends game client
+APIs, redistributed unmodified from https://static.developer.riotgames.com/docs/lol/riotgames.pem.

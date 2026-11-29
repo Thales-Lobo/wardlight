@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest an idea or an improvement.
+labels: ["type:feat"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Features that run during a match must follow docs/RIOT_POLICY.md: only information the player
+        already has, no enemy timers or cooldowns, no automation, advice as options (never orders).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: When does it apply?
+      options:
+        - Before the game (lobby or champion select)
+        - During the game
+        - After the game / progress
+        - Models and costs
+        - Setup, settings or desktop app
+    validations:
+      required: true
+  - type: checkboxes
+    id: policy
+    attributes:
+      label: Policy check
+      options:
+        - label: It only uses information the player can already see, and does not automate anything.
+          required: true

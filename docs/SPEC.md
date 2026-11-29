@@ -35,6 +35,7 @@ Once configured, the player opens Wardlight and plays. Nothing is copied or past
   a user setting.
 
 ### 2.1 Desktop app behavior
+
 - Per-user installer (NSIS, no admin rights), Start menu entry, uninstaller that keeps user data unless
   the user ticks "delete app data". Unsigned at first (README documents the SmartScreen warning).
 - Single instance; closing the window hides it to the tray; tray icon shows the state (idle,
@@ -81,6 +82,7 @@ presets per runtime mode. The data directory is never inside the repository.
 ## 5. Data sources
 
 ### 5.1 Live Client Data API (in game, official, local)
+
 - `https://127.0.0.1:2999` (Docker Desktop: `https://host.docker.internal:2999`; Docker in WSL with
   mirrored networking + host network: `https://127.0.0.1:2999`). Configurable.
 - Only exists while a match is running. The certificate is signed by Riot's root certificate
@@ -99,6 +101,7 @@ presets per runtime mode. The data directory is never inside the repository.
 - Poll every 1 s (configurable). Game end and API disappearance never crash anything.
 
 ### 5.2 League Client API (LCU), unofficial
+
 - Port and password come from the `lockfile` in the game install folder (format
   `name:pid:port:password:protocol`; it exists only while the client runs). In Docker the folder is
   mounted read-only. Riot states the LCU "is not officially supported for use with third party
@@ -111,6 +114,7 @@ presets per runtime mode. The data directory is never inside the repository.
   identity fields of other players before anything else sees the payload.
 
 ### 5.3 Riot API (history)
+
 - Platform routing values (from Riot's docs, 2026-11-29): `BR1`, `EUN1`, `EUW1`, `JP1`, `KR`, `LA1`,
   `LA2`, `NA1`, `OC1`, `TR1`, `RU`, `PH2`, `SG2`, `TH2`, `TW2`, `VN2`. Regional values: `AMERICAS`, `ASIA`,
   `EUROPE`, `SEA`.
@@ -128,11 +132,13 @@ presets per runtime mode. The data directory is never inside the repository.
 - A finished match can take minutes to appear: retry with backoff.
 
 ### 5.4 Data Dragon (static, official)
+
 - Versions: `https://ddragon.leagueoflegends.com/api/versions.json` (latest 16.23.1 = in-game 26.23).
 - Data per locale: `.../cdn/{version}/data/{locale}/item.json`, `champion.json`, `runesReforged.json`.
 - Item and champion icons come from here. Cache per version in the data directory.
 
 ### 5.5 Benchmarks
+
 - Format: versioned JSON per patch and rank tier, keyed by champion and role, with metric values at
   minute marks and win rate by game length ([`ARCHITECTURE.md`](ARCHITECTURE.md#13-benchmarks-format-v1)).
 - Sources, in order of preference:
@@ -144,6 +150,7 @@ presets per runtime mode. The data directory is never inside the repository.
 - Never scrape statistics websites.
 
 ### 5.6 Recording and replay
+
 - From M1: record a real match (Live Client snapshots every second, events, champion select session)
   into a `.jsonl.gz` file, from Settings > Developer or `wardlight record`.
 - Replay plays a recording at 1×, 10× or instantly through the same ports as a real game. This is how
@@ -166,8 +173,10 @@ presets per runtime mode. The data directory is never inside the repository.
 Visual details in [`DESIGN.md`](DESIGN.md) and the reference `docs/design/mockup.html`.
 
 ### 7.1 Game (main tab)
+
 Cards, all visible at once on a 1920×1080 window; reflows to two columns and then one column on
 smaller windows (live card always first):
+
 1. **Match header:** player's champion vs lane opponent, both teams, game time, current phase
    (laning / mid game / late game) and the team-comp win condition.
 2. **Live now:** one-line situation, 2–3 options with reason and "applies when", build adjustment as
@@ -180,6 +189,7 @@ smaller windows (live card always first):
 8. **Today's session** (header chip): games, W/L, current streak and the limits the player set.
 
 ### 7.2 Post-game
+
 - Summary of the last match: 3 lessons, each backed by data.
 - Death timeline: minute, place (from the timeline map), alone or with allies, what the team lost next.
 - Metrics vs. the champion benchmark: CS at 10/15, gold and CS diff vs. lane opponent, KP at 10/15/20,
@@ -187,12 +197,14 @@ smaller windows (live card always first):
 - Match history with filters (champion, role, result, weekday).
 
 ### 7.3 Progress
+
 - Weekly trends of key metrics, per champion and role.
 - Champion pool: games, win rate and metrics per champion and role.
 - Session patterns: win rate by weekday, hour, position in the session and after consecutive losses.
 - LLM weekly review and current goals (editable).
 
 ### 7.4 Models & Costs
+
 - **Model per feature:** pre-game, live, post-game, weekly review. Choices: any installed local model,
   Claude Haiku 5.5, Sonnet 5.5, Opus 5.5. Show estimated cost per game and measured latency next to each.
 - **Local models:** list installed models (name, size, quantization, loaded or not), recommended models
@@ -207,6 +219,7 @@ smaller windows (live card always first):
 - Currency: USD plus an optional second currency (none by default) with a configurable exchange rate.
 
 ### 7.5 Settings
+
 Riot accounts (Riot ID + platform), API keys (Riot, Anthropic) with status and a paste field,
 connectivity endpoints, poll interval, session limits (default: at most 4 games a day, stop after 2
 losses in a row, shown as reminders), goals, language, theme, compact mode, currency, desktop options
@@ -215,6 +228,7 @@ losses in a row, shown as reminders), goals, language, theme, compact mode, curr
 evals, build benchmarks, open the data folder.
 
 ### 7.6 First-run setup wizard
+
 1. Language and Riot account (Riot ID + platform). 2. Riot API key (with link and explanation of key
 types). 3. Connectivity: detects the League install (default paths and
 `C:\ProgramData\Riot Games\RiotClientInstalls.json`), the LCU, the Live Client (when a game runs) and
@@ -224,6 +238,7 @@ Claude only (paste key), or both; per-feature defaults. 5. Session limits and go
 20 matches to build the first profile.
 
 ### 7.7 System page (doctor)
+
 Checks: Live Client reachable (when a game is running), LCU lockfile found and API reachable, Riot API
 key valid, Data Dragon reachable, Ollama reachable and models present, Anthropic key valid, disk space.
 Every failure comes with a concrete fix. **Live probe**: with a game running, tries every route
@@ -233,9 +248,11 @@ Every failure comes with a concrete fix. **Live probe**: with a game running, tr
 ## 8. LLM
 
 ### 8.1 Providers and routing
+
 `LLMRouter.run(feature, context) -> ValidatedResult` picks the provider from the feature setting, builds
 the prompt, calls the model, validates, records cost and applies fallback
 ([`ARCHITECTURE.md`](ARCHITECTURE.md#6-llm)). Providers:
+
 - `OllamaProvider` over plain httpx (`/api/chat` with JSON-schema structured output; `/api/tags`,
   `/api/pull`, `/api/delete`, `/api/ps` for model management). ADR 0005.
 - `AnthropicProvider` (official SDK; structured outputs; prompt caching for the stable part of the
@@ -255,6 +272,7 @@ Claude key exists (the user can change everything):
 Model IDs (verified 2026-11-29): `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`.
 
 ### 8.2 Local model setup
+
 - Desktop mode: Ollama for Windows installed by the user (the wizard helps); Wardlight talks to
   `http://127.0.0.1:11434`. Docker mode: Ollama ships as a Compose service with a persistent models
   volume (or an existing Ollama is used). Models are pulled from the UI with progress.
@@ -267,6 +285,7 @@ Model IDs (verified 2026-11-29): `claude-haiku-5-5`, `claude-sonnet-5-5`, `claud
   model during a match" (falls back to deterministic content or Claude).
 
 ### 8.3 Prompts
+
 - One file per feature in `src/wardlight/prompts/`, versioned; the version is stored with every call.
   Any prompt change bumps the version and runs the evals.
 - Context assembled by code: compact profile (1–2k tokens), champion data from Data Dragon, the list of
@@ -278,6 +297,7 @@ Model IDs (verified 2026-11-29): `claude-haiku-5-5`, `claude-sonnet-5-5`, `claud
 - Models do not know the current patch: never trust model knowledge about items or numbers.
 
 ### 8.4 Live read refresh policy
+
 - Player numbers: every second, no LLM.
 - New LLM read only on triggers: a kill or death involving the player or their lane opponent, an
   objective taken, a legendary item completed by anyone, a phase change (14 and 25 min), or 60 s without
@@ -285,6 +305,7 @@ Model IDs (verified 2026-11-29): `claude-haiku-5-5`, `claude-sonnet-5-5`, `claud
 - Minimum 45 s between reads, cap per game (default 25), cancel when the game ends.
 
 ### 8.5 Evaluations
+
 An offline eval suite scores every feature × provider × model × prompt version on anonymized recorded
 games (JSON validity, guardrail pass rate, grounding, allow-list violations, latency, tokens, cost).
 Stub model in CI, real models locally. Details: [`TESTING.md`](TESTING.md#4-llm-evaluations).
@@ -292,6 +313,7 @@ Stub model in CI, real models locally. Details: [`TESTING.md`](TESTING.md#4-llm-
 ## 9. Costs
 
 ### 9.1 Price table
+
 USD per million tokens, from Anthropic's official pricing (checked 2026-11-29). Stored in the database
 with an effective date and editable in the UI.
 
@@ -306,11 +328,13 @@ with an effective date and editable in the UI.
 For Haiku the tier depends on the total prompt size of that call (cache included).
 
 ### 9.2 Tracking
+
 Table `llm_calls`: id, timestamp, feature, provider, model, prompt version, input/output/cache tokens,
 cost in USD, latency, success/error, match id. Cost comes from the `usage` the API returns, never from
 estimating text length.
 
 ### 9.3 Estimates
+
 - Average cost per game per feature (last 20 games) × games per day (last 14 days) → month projection.
 - Simulator applies another model's prices to the real recorded tokens.
 - Starting reference (before data exists): pre-game + post-game + ~25 live reads per game cost about
@@ -319,6 +343,7 @@ estimating text length.
 ## 10. Analytics (domain layer)
 
 Pure functions, tested on recorded timelines:
+
 - CS and gold at 10 and 15 min; diff vs. lane opponent.
 - Cumulative KP per minute; roaming K+A (by position in the timeline).
 - Deaths: minute, position, alone or not (no ally within a radius), under tower, what the team lost next.
@@ -391,6 +416,7 @@ default; session limits 4 games/day and stop after 2 losses in a row, as reminde
 release-please, plain httpx for Ollama, multi-arch images; desktop-first distribution (ADR 0002).
 
 Open (tracked in [`PLAN.md`](PLAN.md)):
+
 - Riot product registration for public distribution: Riot's general policies say "All products must be
   registered in, and audited by Riot Games through the Developer Portal", and personal keys are for
   "just the developer or a small private community". Before a public release (M7) the maintainer

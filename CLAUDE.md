@@ -6,8 +6,10 @@ an LLM chosen per feature (local via Ollama, or Claude) with full cost tracking.
 any role, any region. Ships as a desktop app (Windows first); Docker for development and self-hosting.
 
 ## The repository is the memory
+
 Chat history is lost between sessions; the docs are the source of truth. **Start with
 `docs/PLAN.md`**, then read what the task needs (not imported here, to save context):
+
 - `docs/PLAN.md`: status, milestone plans, maintainer requests, next steps.
 - `docs/SPEC.md`: product, data sources, UI, LLM and costs, milestones and acceptance criteria.
 - `docs/ARCHITECTURE.md`: layers, ports, composition root, event bus, schema, recording format.
@@ -22,6 +24,7 @@ One source of truth per topic: link to it instead of duplicating. This file hold
 only; details go to `docs/`. Keep it accurate and under 150 lines.
 
 ## Non-negotiable rules
+
 1. **Riot policy.** Never read or write game memory, inject anything or automate actions. Official APIs
    only: Live Client Data, Riot API, Data Dragon; the LCU only for client phase and champion select.
    No information the player would not have, no enemy cooldown or timer tracking, no unseen-enemy
@@ -45,6 +48,7 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
    Developer). The CLI is for development and CI.
 
 ## Architecture in brief (details: docs/ARCHITECTURE.md)
+
 - Hexagonal: `domain/` pure (stdlib only) → `application/` use cases + `typing.Protocol` ports →
   `adapters/inbound` (FastAPI, SSE, CLI) and `adapters/outbound` (all I/O). `bootstrap.py` is the only
   composition root (constructor injection; no service locators, singletons or hidden state). One typed
@@ -57,6 +61,7 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
   in TanStack Query; no business logic in components. The Tauri shell stays thin.
 
 ## Stack
+
 - Backend: Python 3.14, uv, FastAPI, Pydantic v2, pydantic-settings, httpx, SQLModel + Alembic (SQLite),
   sse-starlette, structlog, tenacity, keyring, typer (dev CLI). PyInstaller one-folder sidecar.
 - Frontend: React 19 + TypeScript 6 (strict) + Vite, Tailwind 4, TanStack Query, openapi-fetch, zod,
@@ -67,6 +72,7 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
   prettier, clippy, gitleaks, pre-commit, GitHub Actions.
 
 ## Layout
+
 ```text
 src/wardlight/   domain/ application/ adapters/{inbound,outbound}/ prompts/ bootstrap.py config.py
 web/             React UI: src/{app,features,shared}/, locales/, e2e/
@@ -80,11 +86,17 @@ docs/            PLAN, SPEC, ARCHITECTURE, TESTING, RIOT_POLICY, DEPLOYMENT, DEP
 ```
 
 ## Commands
+
 Update as soon as they exist. One entry point per task (poethepoet in `pyproject.toml`).
+
 - `uvx pre-commit install`: install the git hooks (becomes `uv run pre-commit install` with #4).
 - `uvx pre-commit run --all-files`: run the hooks on the whole repo.
+- `pnpm dlx markdownlint-cli2` (add `--fix` to repair): lint all Markdown, as CI does.
+- `docker run --rm -v "$PWD":/input:ro -w /input lycheeverse/lychee:0.24.2 --config lychee.toml './**/*.md'`:
+  check links, as CI does.
 
 ## Definition of done (every PR)
+
 - `uv run poe check` passes locally and CI is green.
 - Docs updated in the same PR: commands, structure, env vars, behavior, schema, formats.
 - Prompt changes bump the prompt version, run the evals and paste the summary in the PR.
@@ -93,6 +105,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - At the end of a milestone: update `docs/PLAN.md` (status, what changed, next steps).
 
 ## Conventions
+
 - Everything in English: code, comments, docs, UI strings (through i18n files), commits, issues, PRs.
 - Type hints everywhere; docstrings on public interfaces; small cohesive modules and short functions
   (ruff complexity limit); clear names; no dead code; no TODO without an issue link.
@@ -103,6 +116,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - Non-trivial decisions (libraries, data formats, approach changes) get an ADR in `docs/adr/`.
 
 ## Git and GitHub
+
 - Public repository. Conventional Commits with a scope when useful (`feat(live): ...`), small and
   atomic, bodies explain the why. Commit small and push often.
 - One branch per issue (`feat/…`, `fix/…`, `docs/…`, `chore/…`), PR to `main` with summary, test notes,
@@ -112,6 +126,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
   `needs:maintainer`. Releases automated by release-please.
 
 ## Working with the maintainer
+
 - Full autonomy: take the best-practice decision, record non-obvious ones as ADRs, don't wait for
   approval on plans or milestones.
 - Stop only for what only the maintainer can do: restarting WSL, keys, playing a real game, installing
@@ -125,6 +140,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
   without waiting for a reply unless blocked.
 
 ## Environment
+
 - Development in WSL or Linux; the game runs on Windows or macOS. Docker Engine in WSL needs mirrored
   networking + host network to reach the game (mode B in `docs/DEPLOYMENT.md`).
 - TLS to the game APIs: verify against `certs/riotgames.pem`; relax only the host-name check where it

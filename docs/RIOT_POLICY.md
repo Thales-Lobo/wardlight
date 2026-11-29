@@ -92,8 +92,8 @@ rewards; scripts and bots can lead to suspensions.
 
 ## Sources
 
-- League of Legends developer policies: https://developer.riotgames.com/docs/lol
-- General policies (includes the legal boilerplate): https://developer.riotgames.com/policies/general
-- Riot's stance on third-party apps: https://support.riotgames.com/en-us/riot/events/third-party-applications
-- Game memory access removal (Oct 2026): https://support.riotgames.com/en-us/riot/performance/game-memory-access-removed-for-third-party-apps
-- API keys and rate limits: https://developer.riotgames.com/docs/portal
+- League of Legends developer policies: <https://developer.riotgames.com/docs/lol>
+- General policies (includes the legal boilerplate): <https://developer.riotgames.com/policies/general>
+- Riot's stance on third-party apps: <https://support.riotgames.com/en-us/riot/events/third-party-applications>
+- Game memory access removal (Oct 2026): <https://support.riotgames.com/en-us/riot/performance/game-memory-access-removed-for-third-party-apps>
+- API keys and rate limits: <https://developer.riotgames.com/docs/portal>
