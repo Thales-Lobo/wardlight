@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as expected.
+labels: ["type:fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Do not paste API keys, Riot IDs, real player names or unanonymized
+        recordings.** Replace them with placeholders. Security problems go to SECURITY.md instead.
+  - type: input
+    id: version
+    attributes:
+      label: Wardlight version
+      description: Shown in the app footer or Settings.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How do you run it?
+      options:
+        - Desktop app (Windows)
+        - Docker Desktop
+        - Docker Engine in WSL
+        - Native (uv run)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 25H2"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+  - type: textarea
+    id: system
+    attributes:
+      label: System page results and logs
+      description: Copy the failing checks from the System page and the relevant log lines (remove personal data first).
+      render: text

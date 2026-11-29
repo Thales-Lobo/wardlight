@@ -4,12 +4,14 @@
 - Status: accepted (supersedes the "Docker Compose as the default runtime" part of ADR 0001)
 
 ## Context
+
 Players must never need a terminal. Docker needs a terminal, a container runtime and, on Windows with
 WSL, special networking to reach the game's loopback APIs (`docs/DEPLOYMENT.md`). The game runs on
 Windows (macOS later), so a native app on that machine reaches the Live Client, the LCU and Ollama for
 Windows on `127.0.0.1` with no setup.
 
 ## Decision
+
 - The primary distribution is a native desktop app, Windows first.
 - **Tauri 2** shell around the existing React UI. It stays thin: window, tray, single instance,
   autostart, notifications, updater, and supervision of the backend. No business logic.
@@ -27,6 +29,7 @@ Windows on `127.0.0.1` with no setup.
   tested as features land.
 
 ## Alternatives considered
+
 - **Electron:** larger installers (~100 MB more), higher memory; no benefit for a thin shell.
 - **Pure Python GUI (pywebview, Qt):** weaker installer/updater story, harder tray and single-instance
   handling, larger Qt footprint.
@@ -35,6 +38,7 @@ Windows on `127.0.0.1` with no setup.
   Nuitka adds a C toolchain to CI for little gain at this stage.
 
 ## Consequences
+
 - CI needs a `windows-latest` job (PyInstaller build, Tauri build, clippy, smoke test, size report).
 - A Rust toolchain is part of the development setup (`desktop/rust-toolchain.toml`).
 - The updater signing key must be generated once and kept in GitHub secrets and the maintainer's

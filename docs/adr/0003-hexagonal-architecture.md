@@ -4,12 +4,14 @@
 - Status: accepted
 
 ## Context
+
 Wardlight talks to many external systems (Live Client, LCU, Riot API, Data Dragon, three LLM providers,
 SQLite, OS keyring), must run identically against recordings and against a real game, and keeps its
 coaching logic testable without network or game. Pre-game, live and post-game features react to the
 same lifecycle but must not depend on each other.
 
 ## Decision
+
 - Ports and adapters: `domain/` (pure, stdlib only), `application/` (use cases and `typing.Protocol`
   ports), `adapters/inbound` (FastAPI, SSE, CLI) and `adapters/outbound` (all I/O).
 - One composition root (`bootstrap.py`) wires everything with constructor injection; no service
@@ -23,6 +25,7 @@ same lifecycle but must not depend on each other.
 - Replay mode is just another pair of adapters behind the same ports.
 
 ## Alternatives considered
+
 - **Classic layered "services" package** (the original layout): simpler, but nothing stopped services
   from importing HTTP or DB code directly, which made replay and testing leak I/O concerns.
 - **A DI framework** (dependency-injector, lagom): adds a dependency and indirection; one explicit
@@ -30,6 +33,7 @@ same lifecycle but must not depend on each other.
 - **An external message broker:** unnecessary for one process.
 
 ## Consequences
+
 - More small modules and explicit wiring code; in exchange, every use case is testable with fakes and
   replay needs no special cases.
 - Domain types are plain dataclasses, so adapters map Pydantic payload models into them.

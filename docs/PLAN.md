@@ -51,8 +51,11 @@ Done when a real game is recorded and plays back in replay mode, in Docker and i
 
 ## M2 Post-game
 
-#19 match import → #20 metrics (property tests) → #21 benchmarks + personal baseline → #22 Post-game tab
-→ #23 anonymized real-match fixture with hand-checked values (needs the maintainer's game and key).
+1. #19 Match import.
+2. #20 Metrics (with property tests).
+3. #21 Benchmarks format and personal baseline.
+4. #22 Post-game tab.
+5. #23 Anonymized real-match fixture with hand-checked values (needs the maintainer's game and key).
 
 ## Requests for the maintainer
 

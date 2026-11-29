@@ -1,0 +1,14 @@
+# lychee link checker (docs check in CI).
+no_progress = true
+max_retries = 3
+timeout = 20
+accept = ["200..=299", "429"]
+exclude_all_private = true
+exclude = [
+  '^https?://(127\.0\.0\.1|localhost)',
+  'host\.docker\.internal',
+  '\{[a-z_]+\}', # URL templates such as .../cdn/{version}/...
+  '^https://github\.com/Thales-Lobo/wardlight/(releases|security/advisories/new|actions)',
+  '^https://ghcr\.io/',
+]
+exclude_path = ["node_modules", "web/node_modules", "desktop/target", "CHANGELOG.md"]

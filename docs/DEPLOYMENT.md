@@ -25,6 +25,7 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   installer or run `winget install Ollama.Ollama` with consent). Models are pulled from the UI.
 
 ### Building the desktop app
+
 - Sidecar: PyInstaller **one-folder** build of the backend (`packaging/wardlight-server.spec`), not
   one-file (fewer antivirus false positives, faster start). Output is bundled as a Tauri resource.
 - Shell: Tauri 2 (`desktop/`), Rust toolchain pinned in `desktop/rust-toolchain.toml`, bundler NSIS with
@@ -50,13 +51,16 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
 | D. Docker Engine or native inside WSL2 with default NAT networking | not reachable | lockfile readable, API not reachable | not reachable | **Verified unsupported** for live data and the LCU (post-game still works) |
 
 Notes:
+
 - Mirrored networking needs Windows 11 22H2 or later. Enable it in `%UserProfile%\.wslconfig`, then run
   `wsl --shutdown` and start the distro again (the doctor and `wardlight setup` can add the setting
   but never restart WSL):
+
   ```ini
   [wsl2]
   networkingMode=mirrored
   ```
+
 - In mode B the app container shares the WSL network namespace: Compose `ports:` do not apply; the app
   binds `127.0.0.1:${WARDLIGHT_PORT}` itself and Windows reaches it at the same address. If you also
   run the Ollama container in mode B, publish it on another port (`127.0.0.1:11435`) to avoid clashing
@@ -68,6 +72,7 @@ Notes:
   certificate (CN `rclient`) never matches a host name, so its host-name check is always relaxed.
 
 ### 2.2 Compose files (repository root)
+
 - `compose.yaml`: services `app` and `ollama` (the latter in the `local-llm` profile); named volumes
   `wardlight-data` and `ollama-models`; `app` published on `127.0.0.1:${WARDLIGHT_PORT:-8765}`; health
   checks; image tags pinned.
@@ -80,6 +85,7 @@ Notes:
   pick overrides by editing one file. `wardlight setup` writes `.env` for you.
 
 ### 2.3 GPU for local models
+
 - **NVIDIA:** `compose.gpu.yaml`. Docker Desktop on Windows exposes NVIDIA GPUs through WSL2; Docker
   Engine needs the NVIDIA Container Toolkit.
 - **AMD on Linux:** `compose.amd.yaml` (ROCm v7 driver on the host; Ollama's docs list the RX 9000 series
@@ -93,6 +99,7 @@ Notes:
   `http://host.docker.internal:11434`.
 
 ### 2.4 Container image
+
 - Multi-stage `Dockerfile`: stage 1 builds the web app with Node 26 LTS and pnpm; stage 2 is
   `python:3.14-slim` with uv (binary copied from the official uv image) installing locked dependencies
   (`uv sync --frozen --no-dev`) and the built web assets.

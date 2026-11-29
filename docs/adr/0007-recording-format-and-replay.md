@@ -4,10 +4,12 @@
 - Status: accepted
 
 ## Context
+
 Development and CI cannot depend on a running game. We need recordings of real matches that replay
 deterministically, stay small, and can be anonymized for public fixtures.
 
 ## Decision
+
 - Gzip JSON Lines (`.jsonl.gz`): a header line (format, version, app and game versions, anonymized
   flag, poll interval), one `sample` line per source response with a monotonic `t` offset, and a
   footer. Defined in `docs/ARCHITECTURE.md` §12.
@@ -21,10 +23,12 @@ deterministically, stay small, and can be anonymized for public fixtures.
   a test rejects non-anonymized fixtures.
 
 ## Alternatives considered
+
 - SQLite recordings: harder to diff and stream; no benefit.
 - Recording only parsed models: smaller, but loses fields we may need later and breaks on model changes.
 - HAR files: verbose and include headers (the LCU password in `Authorization`).
 
 ## Consequences
+
 - A full game is roughly 2000 samples; gzip keeps it in the low megabytes.
 - Unknown major versions are rejected with a clear message; minor additions are backward compatible.

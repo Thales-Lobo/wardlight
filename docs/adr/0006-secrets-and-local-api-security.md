@@ -4,10 +4,12 @@
 - Status: accepted
 
 ## Context
+
 The app holds a Riot API key and optionally an Anthropic key. It serves an HTTP API on the player's
 machine, where other local processes and any website open in a browser could try to call it.
 
 ## Decision
+
 - **Secret store port** with backends chosen at startup:
   1. environment variables and Docker secrets (`/run/secrets/*`), read-only, highest precedence;
   2. **Windows Credential Manager via keyring** in the desktop app (macOS Keychain later);
@@ -26,6 +28,7 @@ machine, where other local processes and any website open in a browser could try
   maintainer pastes the value.
 
 ## Consequences
+
 - Secrets survive reinstalls on desktop (Credential Manager), and "delete app data" does not remove
   them; the uninstall and "delete data" flows also clear Wardlight's credential entries.
 - SSE uses `fetch` streaming instead of `EventSource` so it can send the header.

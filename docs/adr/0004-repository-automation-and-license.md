@@ -4,6 +4,7 @@
 - Status: accepted
 
 ## Decisions
+
 1. **License: Apache-2.0** (explicit patent grant and contribution terms without a CLA).
 2. **Releases: release-please** (`googleapis/release-please-action`). It reads Conventional Commits on
    `main`, keeps a release PR with the changelog and the next semver version, and tags on merge. The
@@ -24,5 +25,6 @@
    green).
 
 ## Consequences
+
 - Conventional Commit titles are mandatory (squash merge uses the PR title); a commit-msg hook checks them.
 - The maintainer installs the Renovate app once on the repository.

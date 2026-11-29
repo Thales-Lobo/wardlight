@@ -4,10 +4,12 @@
 - Status: accepted; decision 3 (Docker as the default runtime) superseded by ADR 0002
 
 ## Context
+
 Wardlight is an open-source, self-hosted coaching app that any League of Legends player can run. The game
 runs on Windows or macOS; many developers and users run Docker from WSL. The UI may sit on any screen.
 
 ## Decisions
+
 1. **Official data sources only.** Live Client Data API in game, Riot API for history, Data Dragon for
    static data, the LCU only for client phase and champion select. Reason: Riot policy and the game-memory
    block in force since October 2026.
@@ -28,6 +30,7 @@ runs on Windows or macOS; many developers and users run Docker from WSL. The UI 
 8. **Post-game before live in the milestone order.** Reason: highest value, no policy risk.
 
 ## Consequences
+
 - Users need a Riot API key; Claude models need a Claude Console key with credit.
 - No map positions during a match: live advice cannot depend on where the player is.
 - Reaching the game's loopback APIs from containers depends on the host setup; the doctor must detect and
