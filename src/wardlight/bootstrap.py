@@ -9,7 +9,7 @@ from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.application.health import GetHealth
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
-from wardlight.logging_config import configure_logging
+from wardlight.logging_config import SecretRedactor, configure_logging
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +19,7 @@ class Application:
     settings: Settings
     api: FastAPI
     version: str
+    redactor: SecretRedactor
 
     def prepare_runtime(self) -> None:
         """Create the data directory and configure logging (side effects kept out of building)."""
@@ -27,6 +28,7 @@ class Application:
             level=self.settings.log_level,
             fmt=self.settings.log_format,
             log_dir=self.settings.log_dir,
+            redactor=self.redactor,
         )
 
 
@@ -51,4 +53,7 @@ def build_application(settings: Settings) -> Application:
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
         web_dist=settings.resolved_web_dist(),
     )
-    return Application(settings=settings, api=api, version=__version__)
+    known = [settings.api_token.get_secret_value()] if settings.api_token else []
+    return Application(
+        settings=settings, api=api, version=__version__, redactor=SecretRedactor(known)
+    )
