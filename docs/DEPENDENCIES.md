@@ -46,8 +46,9 @@ Linux desktop build prerequisites (for `cargo clippy` of the shell on Linux/WSL;
 | psutil | 7.2.2 | App CPU / RAM metrics on the System page |
 | prometheus-client | 0.26.0 | Optional `/metrics` endpoint (off by default) |
 
-Not used: `httpx` 0.x and `respx` (replaced by httpx2 and its `MockTransport`, ADR 0008); the `ollama` Python package (plain httpx2 instead, ADR 0005); apscheduler (plain asyncio tasks
-are enough for the weekly review and Data Dragon refresh).
+Not used: `httpx` 0.x and `respx` (replaced by httpx2 and its `MockTransport`, ADR 0008); the `ollama`
+Python package (plain httpx2 instead, ADR 0005); apscheduler (plain asyncio tasks are enough for the
+weekly review and Data Dragon refresh).
 
 ## Python: development
 

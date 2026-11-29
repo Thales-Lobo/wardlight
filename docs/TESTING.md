@@ -6,7 +6,8 @@ What is tested, how, and which gates CI enforces. Commands are in [`CLAUDE.md`](
 ## 1. Principles
 
 - **No network, no game.** Tests use recordings and fixtures in `tests/fixtures/`. pytest runs with
-  sockets disabled except loopback (pytest-socket); HTTP calls go through injected `httpx2` clients backed by `httpx2.MockTransport` (ADR 0008).
+  sockets disabled except loopback (pytest-socket); HTTP calls go through injected `httpx2` clients
+  backed by `httpx2.MockTransport` (ADR 0008).
 - **Fixtures are anonymized.** A test scans every fixture for identity fields and fails on real-looking
   values (see the recording format in [`ARCHITECTURE.md`](ARCHITECTURE.md#12-recording-format-v1)).
 - **Deterministic.** Time comes from an injected clock (or freezegun); randomness is seeded; Hypothesis

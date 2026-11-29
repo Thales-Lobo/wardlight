@@ -4,6 +4,7 @@
 - Status: accepted
 
 ## Context
+
 The kickoff plan used `httpx` 0.x with `respx` for mocks. While building the backend skeleton
 (2026-11-29) we found that the ecosystem has moved:
 
@@ -15,6 +16,7 @@ The kickoff plan used `httpx` 0.x with `respx` for mocks. While building the bac
 - `respx` supports only `httpx`; its `httpx2` port (`respx2`) is an alpha.
 
 ## Decision
+
 - Use **`httpx2`** for every outbound HTTP call (Riot API, Live Client, LCU, Data Dragon, Ollama,
   OpenAI-compatible servers) and in development tools. No direct dependency on `httpx`.
 - Outbound adapters receive their `httpx2.AsyncClient` (or a transport) through the constructor.
@@ -23,6 +25,7 @@ The kickoff plan used `httpx` 0.x with `respx` for mocks. While building the bac
 - import-linter forbids both `httpx` and `httpx2` in `domain` and `application`.
 
 ## Consequences
+
 - One HTTP stack in the dependency tree, shared with the Anthropic SDK.
 - Tests are explicit about the requests they expect (handlers see the real `httpx2.Request`).
 - `httpx2` uses `truststore` for system certificates by default; adapters for the game APIs still

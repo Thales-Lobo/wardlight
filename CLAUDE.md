@@ -68,8 +68,8 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
   Recharts, i18next. pnpm.
 - Desktop: Tauri 2 (Rust), NSIS per-user installer, signed updater manifests on GitHub Releases.
 - LLM: `LlmProviderPort` with Ollama (plain httpx2), Anthropic (official SDK), OpenAI-compatible.
-- Quality: ruff, mypy, import-linter, pytest + hypothesis (HTTP mocked with `httpx2.MockTransport`), vitest, Playwright, eslint,
-  prettier, clippy, gitleaks, pre-commit, GitHub Actions.
+- Quality: ruff, mypy, import-linter, pytest + hypothesis (HTTP mocked with `httpx2.MockTransport`),
+  vitest, Playwright, eslint, prettier, clippy, gitleaks, pre-commit, GitHub Actions.
 
 ## Layout
 

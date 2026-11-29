@@ -11,4 +11,4 @@ exclude = [
   '^https://github\.com/Thales-Lobo/wardlight/(releases|security/advisories/new|actions)',
   '^https://ghcr\.io/',
 ]
-exclude_path = ["node_modules", "web/node_modules", "desktop/target", "CHANGELOG.md"]
+exclude_path = [".venv", "node_modules", "web/node_modules", "desktop/target", "CHANGELOG.md"]
