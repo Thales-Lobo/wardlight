@@ -35,6 +35,13 @@ repos:
     hooks:
       - id: gitleaks
 
+  # GitHub Actions security lint (offline audits; docs/SECURITY_MODEL.md, B9).
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        args: [--offline]
+
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.24.2
     hooks:

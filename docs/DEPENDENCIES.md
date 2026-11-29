@@ -179,6 +179,12 @@ Pinned to full commit SHAs with the version in a comment (checked 2026-11-29); R
 | actions/download-artifact | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | gitleaks/gitleaks-action | v3.0.0 | `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` |
 | actions/attest-build-provenance | v4.2.2 | `4d101475d8b20a2381f78447822ac1eab6504dd8` |
+| github/codeql-action (init, analyze, upload-sarif) | v4.39.5 | `915412ff23e8b7659517e607487dbeae018f2934` |
+| ossf/scorecard-action | v2.6.0 | `23f22cd43608bae7a1f1fa2603d7314dee9538a5` |
+| anchore/sbom-action | v0.24.4 | `dfcb83b97731532d72be422cbc51ee64adb6fd56` |
+
+The local composite action is referenced as `$/.github/actions/desktop-build` (self-repository syntax,
+resolved from the running workflow's commit rather than the checked-out workspace).
 
 ## pre-commit hooks
 
@@ -186,5 +192,6 @@ Pinned to full commit SHAs with the version in a comment (checked 2026-11-29); R
 |---|---|
 | pre-commit/pre-commit-hooks | v6.0.0 |
 | gitleaks/gitleaks | v8.30.1 |
+| zizmorcore/zizmor-pre-commit | v1.33.1 (`--offline`) |
 | compilerla/conventional-pre-commit | v4.5.0 |
 | astral-sh/ruff-pre-commit | v0.17.6 |
