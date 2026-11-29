@@ -94,3 +94,27 @@ def test_real_server_on_random_port_with_token(
     ok = httpx2.get(url, headers={"Authorization": f"Bearer {TOKEN}"}, timeout=5)
     assert ok.status_code == 200
     assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/health", "//api/health", "/API/health", "//api/openapi.json", "/api/health/"]
+)
+def test_token_bypass_attempts_fail(settings: Settings, path: str) -> None:
+    desktop = settings.model_copy(
+        update={"runtime": Runtime.DESKTOP, "api_token": SecretStr(TOKEN)}
+    )
+    response = client_for(desktop).get(f"http://127.0.0.1:8765{path}")  # absolute: raw path
+    assert response.request.url.path == path
+    assert response.status_code == 401
+    assert "version" not in response.text
+
+
+def test_cross_site_page_cannot_read_or_frame_the_api(settings: Settings) -> None:
+    client = client_for(settings)
+    evil = client.get("/api/health", headers={"Origin": "https://evil.example"})
+    assert evil.status_code == 403
+    assert evil.headers["x-frame-options"] == "DENY"
+    no_cors = client.get("/api/health", headers={"Sec-Fetch-Site": "cross-site"})
+    assert no_cors.status_code == 403
+    rebinding = client.get("/api/health", headers={"Host": "evil.example:8765"})
+    assert rebinding.status_code == 400

@@ -129,6 +129,8 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - Stop only for what only the maintainer can do: restarting WSL, keys, playing a real game, installing
   a build on Windows, GitHub app installs, sudo, anything that costs money or cannot be undone. Batch
   these in `docs/PLAN.md` (Requests) and keep working on what does not depend on them.
+- Ask the maintainer before any change to `.claude/settings.json` or to GitHub repository settings
+  (the agent's rules deny `gh api` writes to settings; `docs/SECURITY_MODEL.md`, B10).
 - Install project and user-level tools yourself; give the maintainer any sudo command. Don't touch
   anything outside the project except `.wslconfig` and Ollama models.
 - Product or policy doubts: ask. If something in the docs is outdated (endpoints, prices, model IDs,

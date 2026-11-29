@@ -331,8 +331,10 @@ Assets, trust boundaries, threats and the rules every change follows are in
   per-launch token from stdin, binds a free port and prints `WARDLIGHT_READY {"port": N}`. Only the
   webview receives the token (through a Tauri command). Every `/api` request must carry
   `Authorization: Bearer <token>`; CORS allows only the Tauri origins.
-- **Browser/Docker:** `Host` header allow-list (blocks DNS rebinding), `Origin` check on state-changing
-  requests, no CORS; optional token for LAN mode.
+- **Browser/Docker:** strict `Host` header allow-list (blocks DNS rebinding); cross-site requests
+  refused on API paths (`Origin`, `Sec-Fetch-Site`) and on every state-changing request; no CORS;
+  security headers (CSP with `frame-ancestors 'none'`) on every response; LAN mode needs a token of
+  32+ characters, and repeated failures get `429`. Access decisions use the normalised path.
 - **Secrets:** `SecretStorePort` with backends: Windows Credential Manager through keyring (desktop),
   `0600` JSON file in the data dir (Docker), environment variables and Docker secrets (read-only,
   highest precedence). The API exposes only `{name, configured, masked}`; logs go through a redaction
@@ -387,6 +389,10 @@ flowchart LR
 - In the webview the UI uses a hash router (files come from the app bundle) and shows a "Starting…"
   state until `backend_info` answers.
 - Tray status comes from the backend's `PhaseChanged` events over SSE.
+- The webview may call only the app commands `backend_info` and `open_logs_folder` (declared in
+  `build.rs`, granted in `capabilities/default.json`); plugins are driven from Rust. Navigation is
+  limited to the bundled UI (`window::is_app_url`), new windows are refused, and the CSP allows no
+  remote origin (rules in [`SECURITY_MODEL.md`](SECURITY_MODEL.md), B7).
 
 ## 11. Persistence
 

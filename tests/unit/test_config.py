@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from wardlight.config import Runtime, Settings
+from wardlight.config import DEV_SERVER_ORIGINS, Runtime, Settings
 
 
 def make(**kwargs: object) -> Settings:
@@ -48,7 +48,9 @@ def test_log_dir_is_inside_data_dir(settings: Settings) -> None:
 
 
 def test_browser_origins_follow_port_or_override() -> None:
-    assert make(port=9100).browser_origins() == ["http://127.0.0.1:9100", "http://localhost:9100"]
+    served = ["http://127.0.0.1:9100", "http://localhost:9100"]
+    assert make(port=9100, runtime=Runtime.DOCKER).browser_origins() == served
+    assert make(port=9100).browser_origins() == [*served, *DEV_SERVER_ORIGINS]
     assert make(public_origins=["http://box:1"]).browser_origins() == ["http://box:1"]
 
 
@@ -58,3 +60,18 @@ def test_web_dist_used_only_when_built(tmp_path: Path) -> None:
     assert make(web_dist=dist).resolved_web_dist() is None
     (dist / "index.html").write_text("<!doctype html>", encoding="utf-8")
     assert make(web_dist=dist).resolved_web_dist() == dist
+
+
+def test_short_api_token_is_refused_without_echoing_it() -> None:
+    with pytest.raises(ValidationError) as error:
+        make(api_token=SecretStr("short-token-value"))
+    assert "at least 32 characters" in str(error.value)
+    assert "short-token-value" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "origin", ["*", "http://box:1/", "box:1", "javascript:alert(1)", "http://a b"]
+)
+def test_public_origins_must_be_origins(origin: str) -> None:
+    with pytest.raises(ValidationError):
+        make(public_origins=[origin])
