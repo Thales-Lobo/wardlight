@@ -171,7 +171,8 @@ web/src/
 ```
 
 - Feature folders depend on `shared/` only; `shared/` depends on nothing in `features/`; features do
-  not import each other; `app/` composes features. Enforced by `eslint-plugin-boundaries`.
+  not import each other; `app/` composes features; `src/main.tsx` is the only composition entry
+  point. Enforced by `eslint-plugin-boundaries`. Frontend tests live in `web/tests/`.
 - Types come from FastAPI's OpenAPI schema (`uv run poe openapi` → `openapi-typescript`), and calls go
   through `openapi-fetch`. zod validates the few payloads that do not come from our API (SSE event
   data, `localStorage`). CI fails if the generated schema is stale.

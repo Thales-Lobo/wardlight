@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Design tokens (docs/DESIGN.md). Dark is the default theme; light is set with data-theme="light". */
+:root,
+[data-theme="dark"] {
+  --wl-bg: #0b0f14;
+  --wl-surface: #121821;
+  --wl-surface-2: #18212d;
+  --wl-border: #243041;
+  --wl-text: #e6edf3;
+  --wl-text-muted: #8b98a9;
+  --wl-accent: #6cb6ff;
+  --wl-accent-soft: #132234;
+  --wl-good: #4ade80;
+  --wl-warn: #f5b942;
+  --wl-bad: #f87171;
+  --wl-gold: #d4a84b;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --wl-bg: #f6f8fa;
+  --wl-surface: #ffffff;
+  --wl-surface-2: #f0f3f6;
+  --wl-border: #d0d7de;
+  --wl-text: #1f2328;
+  --wl-text-muted: #59636e;
+  --wl-accent: #0969da;
+  --wl-accent-soft: #ddf4ff;
+  --wl-good: #1a7f37;
+  --wl-warn: #9a6700;
+  --wl-bad: #cf222e;
+  --wl-gold: #9a6b00;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--wl-bg);
+  --color-surface: var(--wl-surface);
+  --color-surface-2: var(--wl-surface-2);
+  --color-border: var(--wl-border);
+  --color-text: var(--wl-text);
+  --color-muted: var(--wl-text-muted);
+  --color-accent: var(--wl-accent);
+  --color-accent-soft: var(--wl-accent-soft);
+  --color-good: var(--wl-good);
+  --color-warn: var(--wl-warn);
+  --color-bad: var(--wl-bad);
+  --color-gold: var(--wl-gold);
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --radius-card: 12px;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-[15px] leading-normal text-text antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Game tab grid (docs/DESIGN.md "Layouts"): 12 columns, then 2, then 1. */
+  .game-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "live" "pace" "build" "focus" "plan" "matchup";
+  }
+  @media (min-width: 1024px) {
+    .game-grid {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas: "header header" "live build" "pace plan" "focus matchup";
+    }
+  }
+  @media (min-width: 1600px) {
+    .game-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-areas:
+        "header header header header header header header header header header header header"
+        "live live live live live build build build build focus focus focus"
+        "matchup matchup matchup matchup plan plan plan plan pace pace pace pace";
+    }
+  }
+  [data-compact="true"] .game-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "live" "pace";
+    max-width: 560px;
+  }
+  [data-compact="true"] .game-grid [data-compact-hide] {
+    display: none;
+  }
+}

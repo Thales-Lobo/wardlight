@@ -50,11 +50,41 @@ jobs:
       - name: Install (locked)
         run: uv sync --frozen
       - name: Lint, types, boundaries, tests with coverage gates
-        run: uv run poe check
+        run: uv run poe check-backend
       - name: Sidecar handshake smoke test
         run: uv run python packaging/smoke_test.py uv run wardlight serve
       - name: Vulnerability audit
         run: uv run poe audit
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.node-version
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - name: Install (locked)
+        run: |
+          uv sync --frozen
+          pnpm -C web install --frozen-lockfile
+      - name: Generated API types are up to date
+        run: |
+          uv run poe openapi
+          git diff --exit-code -- web/src/shared/api
+      - name: Lint, types, format, tests with coverage gate, build, bundle budget
+        run: pnpm -C web run check
+      - name: Vulnerability audit
+        run: pnpm -C web audit --prod
 
   docs:
     name: docs
@@ -75,7 +105,7 @@ jobs:
   ok:
     name: ok
     if: always()
-    needs: [hooks, backend, docs]
+    needs: [hooks, backend, frontend, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

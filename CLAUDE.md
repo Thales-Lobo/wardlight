@@ -91,7 +91,11 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 
 - `uv sync`: install the backend and dev tools (Python 3.14, locked).
 - `uv run pre-commit install`: install the git hooks; `uv run pre-commit run --all-files` runs them.
-- `uv run poe check`: backend lint, format check, mypy, import-linter, tests with coverage gates.
+- `uv run poe check`: everything CI runs for code: `check-backend` (ruff, mypy, import-linter, pytest
+  with coverage gates) and `web` (eslint with boundaries, tsc, prettier, vitest, build, bundle size).
+- `pnpm -C web install` once; `pnpm -C web dev` serves the UI on `http://127.0.0.1:5173` (API proxied to
+  `uv run wardlight serve`); `pnpm -C web build` builds `web/dist`, which `wardlight serve` then serves.
+- `uv run poe openapi`: regenerate `web/src/shared/api/schema.d.ts` after changing API routes (CI checks).
 - `uv run poe fmt`: format and autofix. `uv run poe audit`: vulnerability audit (needs network).
 - `uv run wardlight serve`: run the backend on `http://127.0.0.1:8765` (`--port 0 --token-stdin` is
   the desktop sidecar handshake). `uv run wardlight openapi <file>` writes the OpenAPI schema.

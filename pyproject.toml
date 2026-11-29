@@ -67,7 +67,10 @@ cov-domain = { cmd = "coverage report --include=*/wardlight/domain/* --fail-unde
 test = { sequence = ["test-unit", "cov-domain"], help = "Tests and coverage gates" }
 audit = { shell = "uv export --frozen --no-dev --no-emit-project --no-hashes -o .audit-requirements.txt -q && pip-audit --strict -r .audit-requirements.txt; status=$?; rm -f .audit-requirements.txt; exit $status", help = "Vulnerability audit of runtime dependencies" }
 docs = { cmd = "pnpm dlx markdownlint-cli2@0.24.2", help = "Lint Markdown" }
-check = { sequence = ["lint", "typecheck", "imports", "test"], help = "Everything CI runs for the backend" }
+check-backend = { sequence = ["lint", "typecheck", "imports", "test"], help = "Backend checks (CI backend job)" }
+web = { cmd = "pnpm -C web run check", help = "Frontend checks: eslint, tsc, prettier, vitest, build, bundle size" }
+openapi = { sequence = [{ cmd = "wardlight openapi web/src/shared/api/openapi.json" }, { cmd = "pnpm -C web run gen:api" }], help = "Regenerate the frontend API types from FastAPI" }
+check = { sequence = ["check-backend", "web"], help = "Everything CI runs for backend and frontend" }
 serve = { cmd = "wardlight serve", help = "Run the backend locally" }
 
 # ---------------------------------------------------------------- ruff
