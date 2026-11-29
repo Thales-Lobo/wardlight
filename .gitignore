@@ -1,0 +1,64 @@
+# --- Secrets and local configuration (never commit) ---
+.env
+.env.*
+!.env.example
+.secrets/
+secrets.json
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
+
+# --- Runtime data (lives in the data directory, never in the repo) ---
+/data/
+/.lol-not-configured/
+/recordings/
+*.jsonl.gz
+!tests/fixtures/**/*.jsonl.gz
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+logs/
+*.log
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.import_linter_cache/
+/build/
+/dist/
+*.egg-info/
+*.spec.bak
+
+# --- Node / frontend ---
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/blob-report/
+.pnpm-store/
+*.tsbuildinfo
+
+# --- Rust / Tauri desktop shell ---
+desktop/target/
+desktop/gen/
+desktop/sidecar/
+
+# --- Editors and OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
