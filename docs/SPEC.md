@@ -392,7 +392,7 @@ contrast, no color-only signals), few mature dependencies. See [`ARCHITECTURE.md
 
 | Milestone | Delivers | Done when |
 |---|---|---|
-| M0 Foundation | Repo hygiene and secret scanning, docs, backend and frontend skeletons with enforced layers, tooling, CI (backend, frontend, docs, Docker), Renovate, release automation, community files, Dockerfile + Compose, `.env.example`, empty UI shell | `docker compose up` serves the shell; CI green |
+| M0 Foundation | Repo hygiene and secret scanning, docs, backend and frontend skeletons with enforced layers, tooling, CI (backend, frontend, docs, Docker), dependency policy, release automation, repository files, Dockerfile + Compose, `.env.example`, empty UI shell | `docker compose up` serves the shell; CI green |
 | M1 Data | **Desktop walking skeleton** (Tauri shell, sidecar, installer, tray, CI Windows build + smoke test), storage, secret store, adapters (Live Client, LCU, Riot API, Data Dragon), event bus + game watcher, recorder and replay, doctor + System page, host setup | A real game is recorded and plays back in replay mode, in Docker and in the desktop build |
 | M2 Post-game | Match import, metrics, benchmarks format + personal baseline, Post-game tab (no LLM yet) | Metrics match hand-checked values on a recorded fixture |
 | M3 LLM & costs | `LLMRouter`, three providers, cost tracking, Models & Costs tab, local model install UI, eval suite, post-game review with LLM | Switching models in the UI changes the provider; costs add up correctly; a model installs from the UI |
@@ -412,7 +412,7 @@ players beyond what the match shows, hosted multi-user service, paid code signin
 
 Answered at kickoff (2026-11-29): license Apache-2.0; name Wardlight; local LLM first (Claude provider
 built and tested with mocks until a key exists); monthly budget US$ 10; no secondary currency by
-default; session limits 4 games/day and stop after 2 losses in a row, as reminders; Renovate,
+default; session limits 4 games/day and stop after 2 losses in a row, as reminders;
 release-please, plain HTTP client for Ollama, multi-arch images; desktop-first distribution (ADR 0002).
 
 Open (tracked in [`PLAN.md`](PLAN.md)):
