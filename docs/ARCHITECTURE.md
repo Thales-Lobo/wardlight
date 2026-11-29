@@ -236,6 +236,10 @@ game data. Details of window and tray behavior are in [`DESIGN.md`](DESIGN.md); 
 - In the webview the UI uses a hash router (files come from the app bundle) and shows a "Starting…"
   state until `backend_info` answers.
 - Tray status comes from the backend's `PhaseChanged` events over SSE.
+- The webview may call only the app commands `backend_info` and `open_logs_folder` (declared in
+  `build.rs`, granted in `capabilities/default.json`); plugins are driven from Rust. Navigation is
+  limited to the bundled UI (`window::is_app_url`), new windows are refused, and the CSP allows no
+  remote origin (rules in [`SECURITY_MODEL.md`](SECURITY_MODEL.md), B7).
 
 ## 11. Persistence
 
