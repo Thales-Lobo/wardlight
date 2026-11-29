@@ -57,6 +57,29 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
 
 ### 2.1 Runtime modes
 
+```mermaid
+flowchart TB
+  subgraph Win["Windows host"]
+    LoL["League client and game<br/>LCU and Live Client on 127.0.0.1"]
+    OllamaWin["Ollama for Windows :11434"]
+    Desk["Desktop app (players)"]
+    C1["C: native on Windows<br/>uv run wardlight serve"]
+    A["A: Docker Desktop<br/>host.docker.internal"]
+    subgraph WSL["WSL2 distro"]
+      B["B: Docker Engine, host network<br/>and mirrored networking"]
+      C2["C: native in WSL<br/>mirrored networking"]
+      D["D: default NAT networking"]
+    end
+  end
+  Desk --> LoL
+  C1 --> LoL
+  B --> LoL
+  B --> OllamaWin
+  C2 --> LoL
+  A -. "to verify" .-> LoL
+  D -. "not reachable" .-> LoL
+```
+
 | Mode | Live Client URL | LCU lockfile | Ollama | Status (2026-11-29) |
 |---|---|---|---|---|
 | **A. Docker Desktop** (Windows WSL2 backend, or macOS) | `https://host.docker.internal:2999` | mount the game folder read-only at `/lol` | container, or host via `host.docker.internal:11434` | To verify with the doctor's live probe |

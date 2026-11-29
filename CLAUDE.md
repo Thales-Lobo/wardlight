@@ -59,6 +59,7 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
 - Adapters translate external failures into domain errors; timeouts, retries with backoff and rate
   limiting on every outbound call. No bare excepts.
 - Boundaries enforced in CI: import-linter (backend), eslint-plugin-boundaries (frontend).
+- Source layout: `docs/ARCHITECTURE.md` §3; `scripts/` holds repository tooling.
 - Frontend: feature folders + shared UI kit; API types generated from FastAPI's OpenAPI; server state
   in TanStack Query; no business logic in components. The Tauri shell stays thin.
 
@@ -70,29 +71,13 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
   Recharts, i18next. pnpm.
 - Desktop: Tauri 2 (Rust), NSIS per-user installer, signed updater manifests on GitHub Releases.
 - LLM: `LlmProviderPort` with Ollama (plain httpx2), Anthropic (official SDK), OpenAI-compatible.
-- Quality: ruff, mypy, import-linter, pytest + hypothesis (HTTP mocked with `httpx2.MockTransport`),
-  vitest, Playwright, eslint, prettier, clippy, gitleaks, pre-commit, GitHub Actions.
-
-## Layout
-
-```text
-src/wardlight/   domain/ application/ adapters/{inbound,outbound}/ prompts/ bootstrap.py config.py
-web/             React UI: src/{app,features,shared}/, locales/, e2e/
-desktop/         Tauri shell (Rust)
-packaging/       PyInstaller spec and sidecar build scripts
-certs/           riotgames.pem (Riot root CA) + SOURCE.md
-config/          non-secret defaults (local-models.yaml)
-data/benchmarks/ bundled benchmark datasets
-tests/           unit/ contract/ integration/ e2e/ fixtures/
-docs/            PLAN, SPEC, ARCHITECTURE, TESTING, RIOT_POLICY, DEPLOYMENT, DEPENDENCIES, DESIGN, adr/
-```
+- Quality: tools and gates in `docs/TESTING.md` (HTTP mocked with `httpx2.MockTransport`).
 
 ## Commands
 
 Update as soon as they exist. One entry point per task (poethepoet in `pyproject.toml`).
 
-- `uv sync`: install the backend and dev tools (Python 3.14, locked).
-- `uv run pre-commit install`: install the git hooks; `uv run pre-commit run --all-files` runs them.
+- `uv sync`, then `uv run pre-commit install` (git hooks; `uv run pre-commit run --all-files` runs them).
 - `uv run poe check`: everything CI runs for code: `check-backend` (ruff, mypy, import-linter, pytest
   with coverage gates) and `web` (eslint with boundaries, tsc, prettier, vitest, build, bundle size).
 - `pnpm -C web install` once; `pnpm -C web dev` serves the UI on `http://127.0.0.1:5173` (API proxied to
@@ -101,15 +86,12 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - `uv run poe fmt`: format and autofix. `uv run poe audit`: vulnerability audit (needs network).
 - `uv run wardlight serve`: run the backend on `http://127.0.0.1:8765` (`--port 0 --token-stdin` is
   the desktop sidecar handshake). `uv run wardlight openapi <file>` writes the OpenAPI schema.
-- `uv run python packaging/smoke_test.py uv run wardlight serve`: sidecar handshake smoke test.
-- Desktop: `uv sync --group desktop && uv run poe sidecar` builds the sidecar; the Windows installer is
-  built by CI (`desktop` job, artifact `wardlight-windows-installer`); steps in `docs/DEPLOYMENT.md` §1.
-  `cargo fmt` works in WSL; `cargo clippy` needs the Linux prerequisites in `docs/DEPENDENCIES.md`.
+- Desktop: `uv sync --group desktop && uv run poe sidecar` builds the sidecar; CI builds the installer
+  (artifact `wardlight-windows-installer`); smoke test and steps in `docs/DEPLOYMENT.md` §1.
 - `docker compose up -d --build`: app (+ Ollama with `COMPOSE_PROFILES=local-llm`) at
   `http://127.0.0.1:8765`; on WSL with mirrored networking add `compose.hostnet.yaml` to `COMPOSE_FILE`.
-- `pnpm dlx markdownlint-cli2` (add `--fix` to repair): lint all Markdown, as CI does.
-- `docker run --rm -v "$PWD":/input:ro -w /input lycheeverse/lychee:0.24.2 --config lychee.toml './**/*.md'`:
-  check links, as CI does.
+- `uv run poe docs`: Markdown lint, link check and Mermaid rendering, as CI does (needs Docker;
+  `pnpm dlx markdownlint-cli2 --fix` repairs lint).
 
 ## Definition of done (every PR)
 
@@ -138,8 +120,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - One branch per issue (`feat/…`, `fix/…`, `docs/…`, `chore/…`), PR to `main` with summary, test notes,
   checklist and linked issue; CI green (`CI / ok`); squash merge; close the issue. Never push or
   force-push to `main`.
-- Milestones and issues mirror `docs/SPEC.md` §15. Labels `type:*`, `area:*`, `priority:*`,
-  `needs:maintainer`. Releases automated by release-please.
+- Milestones and issues mirror `docs/SPEC.md` §15; labels `type:*`, `area:*`, `priority:*`, `severity:*`.
 
 ## Working with the maintainer
 
