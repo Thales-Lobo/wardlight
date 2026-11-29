@@ -63,5 +63,10 @@
     "version": "Version",
     "runtime": "Runtime",
     "unreachable": "The backend is not answering. Restart Wardlight; if it keeps failing, open the logs folder."
+  },
+  "startup": {
+    "starting": "Starting Wardlight…",
+    "failed": "Wardlight could not start its background service. Retry, or open the logs folder to see why.",
+    "openLogs": "Open logs folder"
   }
 }

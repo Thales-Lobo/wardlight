@@ -70,6 +70,7 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | later |
 | R6 | Decide how to register Wardlight with Riot before a public release ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | open |
 | R7 | Approve (or not) applying for free code signing (e.g. SignPath Foundation) | M7 | open |
+| R8 | Upload the updater signing key (generated in `.secrets/`, never printed) and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) | first release (end of M1) | open |
 
 ## Decisions
 

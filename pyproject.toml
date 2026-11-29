@@ -50,6 +50,8 @@ dev = [
   "pytest-timeout>=2.4.0",
   "ruff>=0.17.6",
 ]
+# Desktop sidecar packaging (PyInstaller); installed in the Windows CI job and for local builds.
+desktop = ["pyinstaller>=6.22.3"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]
@@ -72,6 +74,7 @@ web = { cmd = "pnpm -C web run check", help = "Frontend checks: eslint, tsc, pre
 openapi = { sequence = [{ cmd = "wardlight openapi web/src/shared/api/openapi.json" }, { cmd = "pnpm -C web run gen:api" }], help = "Regenerate the frontend API types from FastAPI" }
 check = { sequence = ["check-backend", "web"], help = "Everything CI runs for backend and frontend" }
 serve = { cmd = "wardlight serve", help = "Run the backend locally" }
+sidecar = { cmd = "pyinstaller packaging/wardlight-server.spec --noconfirm --distpath build/sidecar --workpath build/pyinstaller", help = "Build the desktop sidecar (needs `uv sync --group desktop`)" }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]

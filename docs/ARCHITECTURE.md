@@ -223,7 +223,13 @@ game data. Details of window and tray behavior are in [`DESIGN.md`](DESIGN.md); 
   spawned with `CREATE_NO_WINDOW`; its data dir is the app's local data dir
   (`%LOCALAPPDATA%\io.github.thales-lobo.wardlight`), so the uninstaller's "delete app data" option
   covers it.
-- The shell restarts the sidecar on crash (with backoff) and stops it on Quit.
+- The shell restarts the sidecar on crash (exponential backoff up to 30 s) and stops it on Quit.
+  `WARDLIGHT_SIDECAR` (development only) replaces the bundled executable with a command such as
+  `uv run --project <repo> wardlight`.
+- Logs: the shell writes `desktop.log` and the backend `wardlight.log`, both in `<data>/logs`
+  (tray → Open logs folder). The backend's stderr is discarded; its stdout carries only the ready line.
+- In the webview the UI uses a hash router (files come from the app bundle) and shows a "Starting…"
+  state until `backend_info` answers.
 - Tray status comes from the backend's `PhaseChanged` events over SSE.
 
 ## 11. Persistence

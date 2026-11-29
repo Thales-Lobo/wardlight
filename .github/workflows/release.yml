@@ -1,8 +1,8 @@
 name: Release
 
 # release-please keeps a release PR with the changelog and next version (Conventional Commits).
-# Merging it tags the release; this workflow then publishes the multi-arch image to GHCR.
-# The Windows installer and updater manifest are added with the desktop app (M1, issue #8).
+# Merging it tags the release; this workflow then publishes the multi-arch image to GHCR and
+# attaches the signed Windows installer plus the updater manifest (latest.json) to the release.
 
 on:
   push:
@@ -93,3 +93,35 @@ jobs:
           subject-name: ghcr.io/thales-lobo/wardlight
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
+
+  desktop:
+    name: desktop
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: ./.github/actions/desktop-build
+        with:
+          updater-artifacts: "true"
+      - name: Attach installer, signature and updater manifest to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          installer=$(ls desktop/target/release/bundle/nsis/*-setup.exe)
+          python packaging/updater_manifest.py "$VERSION" "$TAG" "$installer" > latest.json
+          sha256sum "$installer" | sed 's|  .*/|  |' > "${installer}.sha256"
+          gh release upload "$TAG" "$installer" "${installer}.sig" "${installer}.sha256" latest.json --clobber

@@ -100,6 +100,9 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - `uv run wardlight serve`: run the backend on `http://127.0.0.1:8765` (`--port 0 --token-stdin` is
   the desktop sidecar handshake). `uv run wardlight openapi <file>` writes the OpenAPI schema.
 - `uv run python packaging/smoke_test.py uv run wardlight serve`: sidecar handshake smoke test.
+- Desktop: `uv sync --group desktop && uv run poe sidecar` builds the sidecar; the Windows installer is
+  built by CI (`desktop` job, artifact `wardlight-windows-installer`); steps in `docs/DEPLOYMENT.md` §1.
+  `cargo fmt` works in WSL; `cargo clippy` needs the Linux prerequisites in `docs/DEPENDENCIES.md`.
 - `docker compose up -d --build`: app (+ Ollama with `COMPOSE_PROFILES=local-llm`) at
   `http://127.0.0.1:8765`; on WSL with mirrored networking add `compose.hostnet.yaml` to `COMPOSE_FILE`.
 - `pnpm dlx markdownlint-cli2` (add `--fix` to repair): lint all Markdown, as CI does.
