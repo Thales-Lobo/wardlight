@@ -33,10 +33,10 @@ What exists now:
   boundaries lint, 70 % coverage gate, bundle budget.
 - Docker image + Compose (app, Ollama profile, mode B, NVIDIA, AMD), `.env.example`.
 - CI: hooks, backend, frontend, docker, docs → `ok` (required on `main`); release-please + GHCR
-  multi-arch image with provenance; Renovate config (app install pending, R1).
+  multi-arch image with provenance. (Renovate was configured, then dropped: ADR 0009.)
 
 Changes to the plan made during M0: `httpx2` replaces `httpx`/`respx` (ADR 0008); pnpm's minimum
-release age is kept (Renovate waits 3 days); frontend tests live in `web/tests/`.
+release age is kept; frontend tests live in `web/tests/`.
 
 ## M1 Data
 
@@ -54,12 +54,14 @@ Done when a real game is recorded and plays back in replay mode, in Docker and i
 
 Work top to bottom; tick items here as they land so a new session can resume.
 
-1. **Finish #8** (PR #32): final body, ready, squash merge; follow-up issues for tray status and Pause
-   (need #15), the autostart and "show on champion select" settings (need a Settings UI) and tray
-   i18n (M7). When #9 lands, add Alembic's `migrations/` to the PyInstaller spec `datas` and make the
+1. ✓ **Finish #8** (PR #32, merged; follow-ups #33, #34, #35). Still open from it: when #9 lands,
+   add Alembic's `migrations/` to the PyInstaller spec `datas` and make the
    smoke test hit an endpoint that touches the database.
 2. **Security and credentials review**, before continuing M1. Findings become issues labelled by
-   severity; high ones are fixed first. Scope:
+   severity; high ones are fixed first. Done: [`SECURITY_MODEL.md`](SECURITY_MODEL.md), full-history
+   gitleaks scan (clean), findings #37–#46 (high: #37 log redaction, #38 release signing key),
+   requirements added to #10, #11, #14, #15 and new #47 (LLM, M3), ADR 0009 and `dependabot.yml`
+   (Renovate removed), #44 (Docker). Scope:
    - `docs/SECURITY_MODEL.md`: assets, trust boundaries (game APIs, LCU, Riot API, LLM providers,
      local API, desktop shell), threats and mitigations.
    - Secrets end to end (Credential Manager in the desktop app; env or secrets file in Docker; never
@@ -143,7 +145,8 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R5 | Install a CI build of the desktop app on Windows (artifact `wardlight-windows-installer` of the latest `CI` run on PR #32 or `main`) and report what you see: SmartScreen, window, tray, close-to-tray, second launch, Open logs folder, uninstall keeping data | #8 | open |
 | R6 | Register Wardlight with Riot ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | **in progress**: personal API key applied for on 2026-11-29 (product "Wardlight", maintainer's own instance only); development key until approved |
 | R7 | Free code signing for open source (e.g. SignPath Foundation), nothing paid | M7 | **approved**: agent checks eligibility, drafts the application, lists what to submit |
-| R8 | Upload the updater signing key (generated in `.secrets/`, never printed) and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) | first release (end of M1) | open |
+| R8 | Upload the updater signing key (generated in `.secrets/`, never printed) to the `release` environment and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY --env release < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env release < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) and delete `.secrets/` | first release (end of M1) | open |
+| R9 | Uninstall the Renovate app (ADR 0009): GitHub → Settings → Applications → Installed GitHub Apps → Renovate → Uninstall (or remove `wardlight` from its repositories) | #43 | open |
 
 ## Decisions
 
@@ -151,7 +154,7 @@ Architecture decision records live in [`adr/`](adr/):
 0001 initial decisions · 0002 desktop-first distribution · 0003 hexagonal architecture ·
 0004 repository automation and license · 0005 local-first LLM and Ollama over httpx ·
 0006 secrets and local API security · 0007 recording format and replay ·
-0008 httpx2 as the HTTP client.
+0008 httpx2 as the HTTP client · 0009 no Renovate, Dependabot security updates.
 
 ## Next steps
 

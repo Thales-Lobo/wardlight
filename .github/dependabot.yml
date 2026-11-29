@@ -1,0 +1,71 @@
+# Dependabot: security updates only (docs/adr/0009-no-renovate-dependabot-security-updates.md).
+# `open-pull-requests-limit: 0` turns version updates off; security updates still open PRs, with
+# these labels and Conventional Commit prefixes. Regular updates happen in the dependency pass at
+# the end of each milestone.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: npm
+    directory: "/web"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: cargo
+    directory: "/desktop"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/desktop-build"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: docker-compose
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope
+  - package-ecosystem: pre-commit
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    labels: ["type:fix", "area:security"]
+    commit-message:
+      prefix: fix
+      include: scope

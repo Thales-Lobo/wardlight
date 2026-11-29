@@ -58,7 +58,7 @@ the summary in the PR.**
 | Python | ruff (lint incl. `C901` max complexity 10, format), mypy (strict for `domain` and `application`, standard elsewhere), import-linter (layer contracts) |
 | Frontend | eslint (typescript-eslint strict, react-hooks, boundaries), `tsc --noEmit`, prettier, generated OpenAPI types up to date |
 | Rust shell | `cargo fmt --check`, `cargo clippy -D warnings` |
-| Supply chain | pip-audit (uv export), `pnpm audit --prod`, Renovate PRs, actions pinned by SHA |
+| Supply chain | pip-audit (uv export), `pnpm audit --prod`, Dependabot security alerts and updates, actions pinned by SHA, zizmor, CodeQL, OpenSSF Scorecard |
 | Secrets | gitleaks (pre-commit + CI), GitHub secret scanning with push protection |
 | Docs | markdownlint-cli2, lychee link check |
 | Sizes | frontend bundle budget (fails), Docker image and Windows installer sizes (reported in the job summary, fail above budget) |

@@ -15,6 +15,8 @@ Chat history is lost between sessions; the docs are the source of truth. **Start
 - `docs/ARCHITECTURE.md`: layers, ports, composition root, event bus, schema, recording format.
 - `docs/TESTING.md`: test pyramid, coverage gates, evals, static checks, performance budgets.
 - `docs/RIOT_POLICY.md`: what the app may and may not do. Read before ANY feature that runs in a match.
+- `docs/SECURITY_MODEL.md`: assets, trust boundaries, threats. Read before touching secrets, the API,
+  prompts, the desktop shell, Docker or CI.
 - `docs/DEPLOYMENT.md`: desktop app, Docker runtime modes, GPU, packaging.
 - `docs/DEPENDENCIES.md`: verified versions and compatibility notes.
 - `docs/DESIGN.md` and `docs/design/mockup.html`: design system, layouts, window and tray behavior.

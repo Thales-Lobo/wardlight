@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
 
   ollama:
-    image: ollama/ollama:0.40.19
+    image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     profiles: ["local-llm"]
     volumes:
       - ollama-models:/root/.ollama
@@ -52,6 +52,13 @@ services:
       timeout: 10s
       start_period: 30s
       retries: 10
+    # Ollama runs as root inside its image; take away what it does not need.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     restart: unless-stopped
 
 volumes:
