@@ -26,7 +26,7 @@ What exists now:
 
 - Repository hygiene, gitleaks with Riot/Anthropic key rules, GitHub secret scanning + push protection.
 - Docs as the source of truth (this file, SPEC, ARCHITECTURE, TESTING, DEPLOYMENT, DESIGN, RIOT_POLICY,
-  DEPENDENCIES, ADRs 0001–0008), community files, Apache-2.0.
+  DEPENDENCIES, ADRs 0001–0008), repository files, Apache-2.0.
 - Backend skeleton (hexagonal, enforced by import-linter): settings, composition root, logging with
   redaction, `/api/health`, security middleware, sidecar handshake (`serve --port 0 --token-stdin`).
 - Web shell: tabs, compact mode, System page, footer with Riot boilerplate, generated API types,
@@ -81,7 +81,8 @@ Work top to bottom; tick items here as they land so a new session can resume.
      (block `gh api` calls that delete or change repository settings, force pushes in any form
      including `+refspec`, other ways to read `.env`). After that, **ask the maintainer before any
      further settings change**.
-3. **Solo project**: Wardlight is public and open source but personal: no outside contributors, no
+3. ✓ **Solo project** (settings applied; issue creation needs R10): Wardlight is public and open
+   source but personal: no outside contributors, no
    community. Short `CONTRIBUTING.md` (external issues and PRs not accepted, forks welcome, security
    reports through private vulnerability reporting); delete `CODE_OF_CONDUCT.md` and community
    wording; keep issue and PR templates as planning tools; turn off wiki, projects, discussions;
@@ -147,6 +148,7 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R7 | Free code signing for open source (e.g. SignPath Foundation), nothing paid | M7 | **approved**: agent checks eligibility, drafts the application, lists what to submit |
 | R8 | Upload the updater signing key (generated in `.secrets/`, never printed) to the `release` environment and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY --env release < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env release < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) and delete `.secrets/` | first release (end of M1) | open |
 | R9 | Uninstall the Renovate app (ADR 0009): GitHub → Settings → Applications → Installed GitHub Apps → Renovate → Uninstall (or remove `wardlight` from its repositories) | #43 | open |
+| R10 | Limit issue creation to collaborators (no API for it yet): repository **Settings → General → Features → Issues → Creation allowed by: Collaborators only**. Pull request creation is already limited (done by the agent through the API) | solo project | open |
 
 ## Decisions
 
