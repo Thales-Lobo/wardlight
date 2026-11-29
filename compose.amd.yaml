@@ -1,0 +1,11 @@
+# AMD GPUs (ROCm v7) for the Ollama container on native Linux. Does not work inside WSL, which exposes
+# GPUs only through /dev/dxg: on Windows use Ollama for Windows (docs/DEPLOYMENT.md §2.3).
+services:
+  ollama:
+    image: ollama/ollama:0.40.19-rocm
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+      - render

@@ -21,7 +21,7 @@ Actions, pre-commit).
 | Node.js | 26 LTS (26.13.1) | Build-time only. Docker `node:26.13.1-trixie-slim` |
 | pnpm | 12.23.0 | Corepack is not bundled since Node 25. Standalone install or `npm i -g pnpm@12`; `packageManager` pinned in `package.json`. `pnpm env` is deprecated in pnpm 12 (use `pnpm runtime`) |
 | Rust | 1.100.1 stable | Pinned in `desktop/rust-toolchain.toml`; rustup with `clippy`, `rustfmt` |
-| Docker Engine / Desktop | current | Compose **2.20+** required (`depends_on.required`); Compose v5 is current (5.2.0 checked) |
+| Docker Engine / Desktop | current | Compose **2.24+** required (optional `env_file`, `!reset`, `depends_on.required`); Compose v5 is current (5.2.0 checked) |
 | Ollama | 0.40.19 | Image `ollama/ollama:0.40.19` (amd64, arm64) and `0.40.19-rocm`; Ollama for Windows on desktop |
 | gitleaks | 8.30.1 | pre-commit hook and CI |
 | gh, git, pre-commit | current | Repo automation and hooks |

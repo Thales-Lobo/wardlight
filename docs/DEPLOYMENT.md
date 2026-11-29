@@ -82,7 +82,10 @@ Notes:
   with ROCm v7. It does not work inside WSL (see 2.3).
 - `compose.hostnet.yaml`: mode B (`network_mode: host` for `app`).
 - `.env.example`: every variable documented, including `COMPOSE_FILE` and `COMPOSE_PROFILES`, so users
-  pick overrides by editing one file. `wardlight setup` writes `.env` for you.
+  pick overrides by editing one file. `wardlight setup` writes `.env` for you. Requires Compose 2.24+.
+- Hardening: the app runs as a non-root user with a read-only root filesystem, `/tmp` as tmpfs, all
+  capabilities dropped and `no-new-privileges`. Mode B verified on 2026-11-29: Windows reaches the
+  app at `http://127.0.0.1:8765`.
 
 ### 2.3 GPU for local models
 

@@ -29,6 +29,14 @@ def test_reads_prefixed_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert loaded.allowed_hosts == ["127.0.0.1", "wardlight.lan"]
 
 
+def test_empty_values_count_as_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WARDLIGHT_API_TOKEN", "")
+    monkeypatch.setenv("WARDLIGHT_ALLOWED_HOSTS", "")
+    loaded = make()
+    assert loaded.api_token is None
+    assert loaded.allowed_hosts == ["127.0.0.1", "localhost", "::1"]
+
+
 def test_lan_access_requires_a_token() -> None:
     with pytest.raises(ValidationError, match="requires WARDLIGHT_API_TOKEN"):
         make(lan_access=True)

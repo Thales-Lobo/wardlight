@@ -1,0 +1,11 @@
+# NVIDIA GPUs for the Ollama container. Docker Desktop (WSL2 backend) supports this out of the box;
+# Docker Engine needs the NVIDIA Container Toolkit. AMD on Windows/WSL: use Ollama for Windows instead.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

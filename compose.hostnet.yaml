@@ -1,0 +1,19 @@
+# Mode B: Docker Engine inside WSL2 with networkingMode=mirrored (docs/DEPLOYMENT.md §2.1).
+# The app shares the WSL network namespace, so 127.0.0.1 reaches the game and Ollama for Windows.
+# Compose `ports:` do not apply in host mode: the app binds 127.0.0.1:${WARDLIGHT_PORT} itself.
+services:
+  app:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      WARDLIGHT_HOST: 127.0.0.1
+      WARDLIGHT_PORT: ${WARDLIGHT_PORT:-8765}
+      WARDLIGHT_LIVE_CLIENT_URL: ${WARDLIGHT_LIVE_CLIENT_URL:-https://127.0.0.1:2999}
+      WARDLIGHT_OLLAMA_URL: ${WARDLIGHT_OLLAMA_URL:-http://127.0.0.1:11434}
+
+  # If you run the Ollama container too, it is published on 11435 so it never clashes with Ollama for
+  # Windows on 11434; set WARDLIGHT_OLLAMA_URL=http://127.0.0.1:11435 to use it.
+  ollama:
+    ports:
+      - "127.0.0.1:11435:11434"
