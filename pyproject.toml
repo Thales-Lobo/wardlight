@@ -1,0 +1,190 @@
+[project]
+name = "wardlight"
+version = "0.1.0"
+description = "Self-hosted AI coach for League of Legends: game plans, live options and post-game reviews."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "The Wardlight Authors" }]
+requires-python = ">=3.14,<3.15"
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Games/Entertainment",
+  "Typing :: Typed",
+]
+dependencies = [
+  "fastapi>=0.165.0,<1",
+  "httpx2>=2.16.2,<3",
+  "platformdirs>=4.14.9,<5",
+  "pydantic>=2.14.4,<3",
+  "pydantic-settings>=2.16.3,<3",
+  "structlog>=26.1.0",
+  "typer>=0.29.3,<1",
+  "uvicorn[standard]>=0.55.0,<1",
+]
+
+[project.urls]
+Homepage = "https://github.com/Thales-Lobo/wardlight"
+Documentation = "https://github.com/Thales-Lobo/wardlight/tree/main/docs"
+Issues = "https://github.com/Thales-Lobo/wardlight/issues"
+
+[project.scripts]
+wardlight = "wardlight.main:main"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.170.24",
+  "import-linter>=2.17",
+  "mypy>=2.4.1",
+  "pip-audit>=2.10.1",
+  "poethepoet>=0.49.0",
+  "pre-commit>=4.7.0",
+  "pytest>=9.2.0",
+  "pytest-asyncio>=1.5.0",
+  "pytest-cov>=7.1.0",
+  "pytest-socket>=0.8.1",
+  "pytest-timeout>=2.4.0",
+  "ruff>=0.17.6",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+# ---------------------------------------------------------------- tasks
+# One entry point per task: `uv run poe <task>`. `check` is what CI runs.
+[tool.poe.tasks]
+fmt = { sequence = [{ cmd = "ruff format ." }, { cmd = "ruff check --fix ." }], help = "Format and autofix" }
+lint = { sequence = [{ cmd = "ruff check ." }, { cmd = "ruff format --check ." }], help = "Lint and format check" }
+typecheck = { cmd = "mypy", help = "Type check (strict for domain and application)" }
+imports = { cmd = "lint-imports", help = "Check layer boundaries" }
+test-unit = { cmd = "pytest", help = "Run tests with coverage (backend overall >= 80%)" }
+cov-domain = { cmd = "coverage report --include=*/wardlight/domain/* --fail-under=90", help = "Domain coverage >= 90%" }
+test = { sequence = ["test-unit", "cov-domain"], help = "Tests and coverage gates" }
+audit = { shell = "uv export --frozen --no-dev --no-emit-project --no-hashes -o .audit-requirements.txt -q && pip-audit --strict -r .audit-requirements.txt; status=$?; rm -f .audit-requirements.txt; exit $status", help = "Vulnerability audit of runtime dependencies" }
+docs = { cmd = "pnpm dlx markdownlint-cli2@0.24.2", help = "Lint Markdown" }
+check = { sequence = ["lint", "typecheck", "imports", "test"], help = "Everything CI runs for the backend" }
+serve = { cmd = "wardlight serve", help = "Run the backend locally" }
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "N", "UP", "B", "C4", "C90", "SIM", "RUF", "S", "BLE", "T20", "PT",
+  "ASYNC", "PERF", "PIE", "RET", "TID", "ERA", "TD", "D", "PL", "TRY", "FBT", "DTZ", "LOG",
+]
+ignore = [
+  "D100", "D104", "D105", "D107", # module/package/magic/__init__ docstrings
+  "TD002",                        # TODO author: issue links are what we require (TD003)
+  "TRY003",                       # long messages in exceptions are fine
+  "PLR0913",                      # constructor injection can need many arguments
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR2004", "FBT", "S105", "S106"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.14"
+files = ["src", "tests", "packaging"]
+plugins = ["pydantic.mypy"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_reexport = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+module = ["wardlight.domain.*", "wardlight.application.*"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+# ---------------------------------------------------------------- import-linter
+[tool.importlinter]
+root_packages = ["wardlight"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: adapters -> application -> domain"
+type = "layers"
+layers = ["wardlight.adapters", "wardlight.application", "wardlight.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Domain is pure (stdlib only)"
+type = "forbidden"
+source_modules = ["wardlight.domain"]
+forbidden_modules = [
+  "alembic", "anthropic", "fastapi", "httpx", "httpx2", "keyring", "platformdirs", "pydantic",
+  "pydantic_settings", "sqlalchemy", "sqlmodel", "sse_starlette", "starlette", "structlog",
+  "tenacity", "typer", "uvicorn", "wardlight.bootstrap", "wardlight.config",
+]
+
+[[tool.importlinter.contracts]]
+name = "Application has no I/O frameworks"
+type = "forbidden"
+source_modules = ["wardlight.application"]
+forbidden_modules = [
+  "alembic", "anthropic", "fastapi", "httpx", "httpx2", "keyring", "sqlalchemy", "sqlmodel",
+  "sse_starlette", "starlette", "typer", "uvicorn", "wardlight.bootstrap", "wardlight.config",
+]
+
+[[tool.importlinter.contracts]]
+name = "Inbound and outbound adapters are independent"
+type = "independence"
+modules = ["wardlight.adapters.inbound", "wardlight.adapters.outbound"]
+
+# ---------------------------------------------------------------- pytest and coverage
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--allow-unix-socket",
+  "--allow-hosts=127.0.0.1,::1",
+  "--cov=wardlight",
+  "--cov-branch",
+  "--cov-report=term-missing:skip-covered",
+  "--cov-fail-under=80",
+]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+timeout = 60
+xfail_strict = true
+filterwarnings = ["error"]
+markers = ["perf: performance budget tests (replay based)"]
+
+[tool.coverage.run]
+branch = true
+source = ["wardlight"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload", "^\\s*\\.\\.\\.$"]

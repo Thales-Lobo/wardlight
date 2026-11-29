@@ -1,0 +1,54 @@
+"""Composition root: the only place that knows every concrete class (docs/ARCHITECTURE.md §2)."""
+
+from dataclasses import dataclass
+
+from fastapi import FastAPI
+
+from wardlight import __version__
+from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
+from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.application.health import GetHealth
+from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
+from wardlight.logging_config import configure_logging
+
+
+@dataclass(frozen=True, slots=True)
+class Application:
+    """The wired object graph used by the entry points."""
+
+    settings: Settings
+    api: FastAPI
+    version: str
+
+    def prepare_runtime(self) -> None:
+        """Create the data directory and configure logging (side effects kept out of building)."""
+        self.settings.data_dir.mkdir(parents=True, exist_ok=True)
+        configure_logging(
+            level=self.settings.log_level,
+            fmt=self.settings.log_format,
+            log_dir=self.settings.log_dir,
+        )
+
+
+def build_security_policy(settings: Settings) -> SecurityPolicy:
+    """Security policy for the current runtime mode."""
+    desktop = settings.runtime is Runtime.DESKTOP
+    origins = [*settings.browser_origins(), *(DESKTOP_ORIGINS if desktop else ())]
+    hosts = (
+        frozenset() if settings.lan_access else frozenset(h.lower() for h in settings.allowed_hosts)
+    )
+    token = settings.api_token.get_secret_value() if settings.api_token else None
+    return SecurityPolicy(allowed_hosts=hosts, allowed_origins=frozenset(origins), token=token)
+
+
+def build_application(settings: Settings) -> Application:
+    """Build the application object graph from settings."""
+    get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
+    api = create_api(
+        ApiDependencies(get_health=get_health),
+        version=__version__,
+        policy=build_security_policy(settings),
+        cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
+        web_dist=settings.resolved_web_dist(),
+    )
+    return Application(settings=settings, api=api, version=__version__)

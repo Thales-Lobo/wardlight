@@ -76,7 +76,8 @@ Batched; the agent keeps working on everything that does not depend on them.
 Architecture decision records live in [`adr/`](adr/):
 0001 initial decisions · 0002 desktop-first distribution · 0003 hexagonal architecture ·
 0004 repository automation and license · 0005 local-first LLM and Ollama over httpx ·
-0006 secrets and local API security · 0007 recording format and replay.
+0006 secrets and local API security · 0007 recording format and replay ·
+0008 httpx2 as the HTTP client.
 
 ## Next steps
 

@@ -253,7 +253,7 @@ Every failure comes with a concrete fix. **Live probe**: with a game running, tr
 the prompt, calls the model, validates, records cost and applies fallback
 ([`ARCHITECTURE.md`](ARCHITECTURE.md#6-llm)). Providers:
 
-- `OllamaProvider` over plain httpx (`/api/chat` with JSON-schema structured output; `/api/tags`,
+- `OllamaProvider` over plain httpx2 (`/api/chat` with JSON-schema structured output; `/api/tags`,
   `/api/pull`, `/api/delete`, `/api/ps` for model management). ADR 0005.
 - `AnthropicProvider` (official SDK; structured outputs; prompt caching for the stable part of the
   context; refusal stop reason handled).
@@ -413,7 +413,7 @@ players beyond what the match shows, hosted multi-user service, paid code signin
 Answered at kickoff (2026-11-29): license Apache-2.0; name Wardlight; local LLM first (Claude provider
 built and tested with mocks until a key exists); monthly budget US$ 10; no secondary currency by
 default; session limits 4 games/day and stop after 2 losses in a row, as reminders; Renovate,
-release-please, plain httpx for Ollama, multi-arch images; desktop-first distribution (ADR 0002).
+release-please, plain HTTP client for Ollama, multi-arch images; desktop-first distribution (ADR 0002).
 
 Open (tracked in [`PLAN.md`](PLAN.md)):
 

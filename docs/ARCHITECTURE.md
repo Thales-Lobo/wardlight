@@ -36,8 +36,8 @@ Ports and adapters (hexagonal). Dependencies point inward only:
 
 | Layer | Package | May import | Must not import |
 |---|---|---|---|
-| Domain | `wardlight.domain` | stdlib only | anything else (no pydantic, httpx, fastapi, sqlmodel, structlog) |
-| Application | `wardlight.application` | domain, pydantic (DTOs and LLM output schemas) | adapters, fastapi, httpx, sqlmodel, typer, anthropic, keyring |
+| Domain | `wardlight.domain` | stdlib only | anything else (no pydantic, httpx2, fastapi, sqlmodel, structlog) |
+| Application | `wardlight.application` | domain, pydantic (DTOs and LLM output schemas) | adapters, fastapi, httpx2, sqlmodel, typer, anthropic, keyring |
 | Outbound adapters | `wardlight.adapters.outbound` | application ports, domain, I/O libraries | inbound adapters |
 | Inbound adapters | `wardlight.adapters.inbound` | application, domain, fastapi, typer | outbound adapters |
 | Composition root | `wardlight.bootstrap` | everything | — |
@@ -182,10 +182,12 @@ web/src/
 
 ## 8. Errors, timeouts and retries
 
-- Domain errors live in `domain/errors.py`: `SourceUnavailable`, `AuthError` (Riot 401/403),
-  `RateLimited(retry_after)`, `NotFound`, `InvalidPayload`, `BudgetExceeded`, `ValidationFailed`.
-- Every outbound adapter sets explicit timeouts on its `httpx.AsyncClient`, retries transient
-  failures with exponential backoff and jitter (tenacity), and translates `httpx` and status errors
+- Domain errors live in `domain/errors.py` (base `WardlightError`): `SourceUnavailableError`,
+  `AuthError` (Riot 401/403), `RateLimitedError(retry_after)`, `NotFoundError`, `InvalidPayloadError`,
+  `BudgetExceededError`, `ValidationFailedError`.
+- Every outbound adapter receives an `httpx2.AsyncClient` through its constructor (tests inject one
+  backed by `httpx2.MockTransport`), sets explicit timeouts, retries transient failures with
+  exponential backoff and jitter (tenacity), and translates `httpx2` and status errors
   into domain errors. No bare `except`; no adapter lets a third-party exception escape.
 - The Riot API adapter has a rate-limited queue per routing value that honors `X-App-Rate-Limit`,
   `X-Method-Rate-Limit` and `Retry-After`.

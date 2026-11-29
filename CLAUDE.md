@@ -62,13 +62,13 @@ only; details go to `docs/`. Keep it accurate and under 150 lines.
 
 ## Stack
 
-- Backend: Python 3.14, uv, FastAPI, Pydantic v2, pydantic-settings, httpx, SQLModel + Alembic (SQLite),
+- Backend: Python 3.14, uv, FastAPI, Pydantic v2, pydantic-settings, httpx2, SQLModel + Alembic (SQLite),
   sse-starlette, structlog, tenacity, keyring, typer (dev CLI). PyInstaller one-folder sidecar.
 - Frontend: React 19 + TypeScript 6 (strict) + Vite, Tailwind 4, TanStack Query, openapi-fetch, zod,
   Recharts, i18next. pnpm.
 - Desktop: Tauri 2 (Rust), NSIS per-user installer, signed updater manifests on GitHub Releases.
-- LLM: `LlmProviderPort` with Ollama (plain httpx), Anthropic (official SDK), OpenAI-compatible.
-- Quality: ruff, mypy, import-linter, pytest + respx + hypothesis, vitest, Playwright, eslint,
+- LLM: `LlmProviderPort` with Ollama (plain httpx2), Anthropic (official SDK), OpenAI-compatible.
+- Quality: ruff, mypy, import-linter, pytest + hypothesis (HTTP mocked with `httpx2.MockTransport`), vitest, Playwright, eslint,
   prettier, clippy, gitleaks, pre-commit, GitHub Actions.
 
 ## Layout
@@ -89,8 +89,13 @@ docs/            PLAN, SPEC, ARCHITECTURE, TESTING, RIOT_POLICY, DEPLOYMENT, DEP
 
 Update as soon as they exist. One entry point per task (poethepoet in `pyproject.toml`).
 
-- `uvx pre-commit install`: install the git hooks (becomes `uv run pre-commit install` with #4).
-- `uvx pre-commit run --all-files`: run the hooks on the whole repo.
+- `uv sync`: install the backend and dev tools (Python 3.14, locked).
+- `uv run pre-commit install`: install the git hooks; `uv run pre-commit run --all-files` runs them.
+- `uv run poe check`: backend lint, format check, mypy, import-linter, tests with coverage gates.
+- `uv run poe fmt`: format and autofix. `uv run poe audit`: vulnerability audit (needs network).
+- `uv run wardlight serve`: run the backend on `http://127.0.0.1:8765` (`--port 0 --token-stdin` is
+  the desktop sidecar handshake). `uv run wardlight openapi <file>` writes the OpenAPI schema.
+- `uv run python packaging/smoke_test.py uv run wardlight serve`: sidecar handshake smoke test.
 - `pnpm dlx markdownlint-cli2` (add `--fix` to repair): lint all Markdown, as CI does.
 - `docker run --rm -v "$PWD":/input:ro -w /input lycheeverse/lychee:0.24.2 --config lychee.toml './**/*.md'`:
   check links, as CI does.

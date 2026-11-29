@@ -32,7 +32,7 @@ Linux desktop build prerequisites (for `cargo clippy` of the shell on Linux/WSL;
 | uvicorn[standard] | 0.55.0 | ASGI server |
 | pydantic | 2.14.4 | Models and validation |
 | pydantic-settings | 2.16.3 | Configuration from env / `.env` |
-| httpx | 0.29.0 | HTTP client for Riot API, Live Client, LCU, Data Dragon, Ollama, OpenAI-compatible |
+| httpx2 | 2.16.2 | HTTP client for Riot API, Live Client, LCU, Data Dragon, Ollama, OpenAI-compatible (Pydantic-maintained continuation of httpx; the Anthropic SDK and Starlette's test client use it; ADR 0008) |
 | sqlmodel | 0.0.50 | ORM models (on SQLAlchemy 2.1.9) |
 | alembic | 1.20.1 | Database migrations |
 | aiosqlite | 0.22.1 | Async SQLite driver |
@@ -46,7 +46,7 @@ Linux desktop build prerequisites (for `cargo clippy` of the shell on Linux/WSL;
 | psutil | 7.2.2 | App CPU / RAM metrics on the System page |
 | prometheus-client | 0.26.0 | Optional `/metrics` endpoint (off by default) |
 
-Not used: the `ollama` Python package (plain httpx instead, ADR 0005); apscheduler (plain asyncio tasks
+Not used: `httpx` 0.x and `respx` (replaced by httpx2 and its `MockTransport`, ADR 0008); the `ollama` Python package (plain httpx2 instead, ADR 0005); apscheduler (plain asyncio tasks
 are enough for the weekly review and Data Dragon refresh).
 
 ## Python: development
@@ -61,7 +61,6 @@ are enough for the weekly review and Data Dragon refresh).
 | pytest-cov | 7.1.0 | Coverage and gates |
 | pytest-socket | 0.8.1 | Block network access in tests |
 | pytest-timeout | 2.4.0 | Hang protection |
-| respx | 0.23.1 | Mock httpx |
 | hypothesis | 6.170.24 | Property tests for metrics |
 | polyfactory | 3.5.0 | Test data factories |
 | freezegun | 1.5.5 | Time control in tests |

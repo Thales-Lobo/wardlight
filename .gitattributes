@@ -5,7 +5,8 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 
-# Binary assets.
+# Binary assets. riotgames.pem is kept byte-for-byte (CRLF) so its SHA-256 matches Riot's file.
+certs/riotgames.pem -text
 *.png binary
 *.jpg binary
 *.ico binary
