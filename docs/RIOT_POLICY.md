@@ -44,13 +44,33 @@ rewards; scripts and bots can lead to suspensions.
 
 ## Project-level obligations
 
-- Riot's legal boilerplate is shown in the README and in the app footer. Copy the exact text from Riot's
-  General Policies page; it states that the project is not endorsed by Riot Games and that Riot Games and
-  associated properties are Riot's trademarks.
+- Riot's legal boilerplate is shown in the README and in the app footer, "in a location that is readily
+  visible to players". Exact text (checked against Riot's General Policies page on 2026-11-29):
+
+  > Wardlight isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or
+  > anyone officially involved in producing or managing Riot Games properties. Riot Games, and all
+  > associated properties are trademarks or registered trademarks of Riot Games, Inc.
+
 - API keys are never committed or bundled. Each user brings their own key (development or personal) and is
   responsible for using it within Riot's terms. If the project ever becomes a hosted service, it needs a
   registered product and a production key.
+- Products must not "closely resemble Riot's games or products in style or function"; Riot logos and
+  trademarks only where "inevitable to serve the core value of the product".
 - Keep `docs/RIOT_POLICY.md` and the guardrail tests in sync with any policy change.
+
+## Distribution and API keys
+
+- Riot's general policies state: "All products must be registered in, and audited by Riot Games through
+  the Developer Portal." Personal keys "should be used for products that are intended for just the
+  developer or a small private community" and cannot be used for public consumption (including open
+  alpha or beta tests).
+- Wardlight bundles no key: every user runs their own instance with their own development or personal
+  key. The maintainer's personal-key application registers Wardlight as a product.
+- **Open question for the maintainer before a public release (M7):** whether a publicly distributed
+  installer, used by people with their own keys, needs its own product registration or a production key.
+  Until decided, releases are labeled pre-release and the README tells users to get their own key.
+- The LCU is used only for client phase and champion select; Riot says it "is not officially supported
+  for use with third party applications", so the app works without it.
 
 ## How the code enforces this
 
@@ -64,6 +84,11 @@ rewards; scripts and bots can lead to suspensions.
    positions or enemy-side timers. Rejected: one retry with a warning; rejected again: the card shows numbers only.
 4. **Tests:** every live feature ships with guardrail tests, including forbidden examples.
 5. **No third-party network calls during a match** other than the configured LLM provider.
+6. **Hidden identities are dropped at the edge:** the LCU adapter removes other players' identity fields
+   from champion select payloads before anything else sees them; recordings used as fixtures are
+   anonymized and a test enforces it.
+7. **Desktop features stay passive:** "show the window when champion select starts" only brings the
+   Wardlight window up; it never interacts with the League client, and notifications never make sound.
 
 ## Sources
 

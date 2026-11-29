@@ -1,7 +1,9 @@
 # Wardlight — Product Specification
 
-Version 1 · 2026-11-29 · written against League of Legends patch 26.23.
+Version 2 · 2026-11-29 · written against League of Legends patch 26.23 (Data Dragon 16.23.1).
 Living document: when a decision changes, update this file and record why in `docs/adr/`.
+How it is built: [`ARCHITECTURE.md`](ARCHITECTURE.md). How it is tested: [`TESTING.md`](TESTING.md).
+Status and next steps: [`PLAN.md`](PLAN.md).
 
 ## 1. Goal
 
@@ -14,110 +16,139 @@ own machine to get:
 4. **progress tracking** over weeks (trends, champion pool, session habits);
 5. **model choice per feature** (local model or Claude) with full **cost tracking and budgets**.
 
-Once configured, the player opens Wardlight and plays. Nothing is copied or pasted by hand.
+Once configured, the player opens Wardlight and plays. Nothing is copied or pasted by hand, and
+**nobody ever needs a terminal**.
 
-## 2. Users and scope
+## 2. Users, scope and distribution
 
 - Any League of Legends player, any role, any region. Nothing in the code or docs is tied to a specific
   account. Players can register several Riot accounts and switch the active one.
-- Runs on the player's machine. The game runs on Windows or macOS; Wardlight runs either in Docker
-  (default, see `docs/DEPLOYMENT.md`) or natively.
-- The UI is a web app served locally (installable as a PWA). It works in any window size: a second
-  monitor, a corner of the main screen, or minimized and checked between games.
-- English UI by default, built with i18n from day one (strings in locale files). LLM output language is a
-  user setting.
+- Runs on the player's machine. **Primary distribution: a native desktop app**, Windows first, macOS
+  later from the same code (ADR 0002). Docker Compose stays for development, CI end-to-end tests and
+  advanced self-hosting; native `uv run` for development ([`DEPLOYMENT.md`](DEPLOYMENT.md)).
+- The UI is a web app (React) shown in the desktop window, or in a browser in Docker mode (installable
+  as a PWA). It works in any window size: a second monitor, a corner of the main screen, or minimized
+  and checked between games. No in-game overlay.
+- Every feature is reachable from the UI: the doctor is the System page; recording, replay and evals
+  live under Settings > Developer. The CLI exists for development and CI only.
+- English UI by default, built with i18n from day one (strings in locale files). LLM output language is
+  a user setting.
+
+### 2.1 Desktop app behavior
+- Per-user installer (NSIS, no admin rights), Start menu entry, uninstaller that keeps user data unless
+  the user ticks "delete app data". Unsigned at first (README documents the SmartScreen warning).
+- Single instance; closing the window hides it to the tray; tray icon shows the state (idle,
+  champion select, in game) with Open, Pause, Open logs folder and Quit. Window size and position are
+  remembered.
+- Optional "start with Windows" and "show the window when champion select starts" (both off by default).
+  Notifications are off by default and never play a sound.
+- Auto-update through signed update manifests on GitHub Releases; the user confirms before installing.
+- The backend runs as a bundled sidecar bound to a random port on `127.0.0.1` and accepts only
+  requests carrying a per-launch token that only the app's webview receives.
+- Running natively on Windows, the app reaches the Live Client, the LCU and Ollama for Windows directly.
 
 ## 3. Coaching principles (they drive every feature)
 
 1. **Options, not orders.** In-game advice shows 2–3 alternatives with the reason and when each applies.
-   The player decides. This is also a Riot policy requirement (`docs/RIOT_POLICY.md`).
+   The player decides. This is also a Riot policy requirement ([`RIOT_POLICY.md`](RIOT_POLICY.md)).
 2. **Few points at a time.** At most 3 focus points per game.
 3. **Data before opinion.** Every tip points to a real number or event
    ("KP at 10 min: 20%; LeBlanc Emerald average: 35%").
 4. **Compare against the right baseline.** Benchmarks are per champion, role and rank tier. A generic
    "mid laner" target is never used when a champion-specific one exists.
 5. **Readable at a glance.** The player looks for 1–2 seconds. Strong visual hierarchy.
-6. **Outside the game matters too.** Long sessions and losing streaks are tracked; the app helps the
-   player stop at the limits they chose.
+6. **Outside the game matters too.** Long sessions and losing streaks are tracked; the app reminds the
+   player of the limits they chose.
 
-## 4. Architecture
+## 4. Architecture (summary)
 
-```
- League Client (LCU)  ─► game_watcher ─► client phase (lobby, champ select, in game, end of game)
- Live Client :2999    ─► live_engine  ─► live state + events ─► SSE ─► web UI (Game tab)
- Riot API (match-v5)  ─► postgame     ─► metrics (domain) ─► report ─► player profile
- Data Dragon          ─► catalog of items, champions, runes (per patch, cached)
+```text
+ League Client (LCU)  ─► game watcher ─► phase (idle, champ select, loading, in game, post-game)
+ Live Client :2999    ─► live engine  ─► live state + events ─► event bus ─► SSE ─► UI (Game tab)
+ Riot API (match-v5)  ─► post-game    ─► metrics (domain) ─► report ─► player profile
+ Data Dragon          ─► catalog of items, champions, runes (per version, cached)
                               │
-                         LLMRouter ─► OllamaProvider | AnthropicProvider | OpenAICompatibleProvider
+                         LLMRouter ─► Ollama | Anthropic | OpenAI-compatible
                               │
                          llm_calls (costs) ─► Models & Costs tab
 ```
 
-- One Python process (FastAPI + asyncio background tasks). The frontend is a static build served by the
-  backend. Ollama runs as its own container (or any reachable Ollama / OpenAI-compatible server).
-- `game_watcher` is the central state machine:
-  `IDLE → CHAMP_SELECT → LOADING → IN_GAME → POST_GAME → IDLE`.
-  Primary source: client phase from the LCU. Fallback: polling the Live Client port.
-- All host-specific addresses (Live Client URL, LCU lockfile path, Ollama URL) are configuration, with
-  presets per runtime mode. See `docs/DEPLOYMENT.md`.
-- Data directory: `/data` in Docker (named volume); platform user-data dir when native. Never inside the repo.
+Hexagonal backend (domain, application with ports, adapters), one composition root, typed in-process
+event bus, thin Tauri shell. Details, schema and data formats: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+All host-specific addresses (Live Client URL, LCU lockfile path, Ollama URL) are configuration with
+presets per runtime mode. The data directory is never inside the repository.
 
 ## 5. Data sources
 
 ### 5.1 Live Client Data API (in game, official, local)
-- Default URL `https://127.0.0.1:2999`; in Docker Desktop `https://host.docker.internal:2999`. Configurable.
-- Only exists while a match is running. Uses a Riot-signed certificate: verify against the Riot root
-  certificate (`riotgames.pem`). When the host name is not `127.0.0.1`, keep chain verification and
-  relax only the host-name check. Never disable verification globally.
-- The game serves its own spec at `/swagger/v3/openapi.json`; generate or validate models from it.
-- Main endpoints: `/liveclientdata/allgamedata`, `activeplayer`, `playerlist`, `eventdata`, `gamestats`.
+- `https://127.0.0.1:2999` (Docker Desktop: `https://host.docker.internal:2999`; Docker in WSL with
+  mirrored networking + host network: `https://127.0.0.1:2999`). Configurable.
+- Only exists while a match is running. The certificate is signed by Riot's root certificate
+  (`certs/riotgames.pem`, official link in Riot's Game Client API docs). Keep chain verification; relax
+  only the host-name check when the host is not `127.0.0.1`.
+- The game serves its own spec at `/swagger/v3/openapi.json` (and `/swagger/v2/swagger.json`); contract
+  tests validate our models against a captured copy.
+- Endpoints (all `GET /liveclientdata/…`): `allgamedata`, `activeplayer`, `activeplayername`,
+  `activeplayerabilities`, `activeplayerrunes`, `playerlist`, `playerscores`, `playersummonerspells`,
+  `playermainrunes`, `playeritems`, `eventdata`, `gamestats`. Wardlight polls `allgamedata` (includes
+  events).
 - Provides: the player's stats, gold, level, abilities and runes; for every player: champion, team,
   position, items, scoreboard (kills, deaths, assists, CS, ward score), dead/respawn state; timestamped
   events (kills, objectives, turrets); game time.
 - Does NOT provide: map positions, wards, vision, other players' gold. No advice may depend on them.
-- Poll every 1 s (configurable). Handle game end and API disappearance without crashing.
+- Poll every 1 s (configurable). Game end and API disappearance never crash anything.
 
 ### 5.2 League Client API (LCU), unofficial
-- Port and password come from the `lockfile` in the game install folder (mounted read-only in Docker).
-  Riot does not officially support it for third parties: isolate it in one adapter and degrade gracefully.
+- Port and password come from the `lockfile` in the game install folder (format
+  `name:pid:port:password:protocol`; it exists only while the client runs). In Docker the folder is
+  mounted read-only. Riot states the LCU "is not officially supported for use with third party
+  applications": it is isolated in one adapter and everything degrades gracefully without it.
+- TLS: the certificate (CN `rclient`) chains to `riotgames.pem` (verified 2026-11-29); verify the chain,
+  relax the host-name check.
 - Allowed uses: client phase (`/lol-gameflow/v1/gameflow-phase`), champion select session
   (`/lol-champ-select/v1/session`: picks, bans, assigned position) and end-of-game stats as a fallback.
-- Forbidden: using hidden player identities from champion select to look anyone up.
+- Forbidden: using hidden player identities from champion select to look anyone up. The adapter drops
+  identity fields of other players before anything else sees the payload.
 
 ### 5.3 Riot API (history)
-- Implement the full platform → regional routing table from Riot's docs (e.g. `br1`/`na1`/`la1`/`la2`
-  → `americas`; `euw1`/`eun1`/`tr1`/`ru` → `europe`; `kr`/`jp1` → `asia`; SEA platforms → `sea`).
-  Verify the current table before coding.
+- Platform routing values (from Riot's docs, 2026-11-29): `BR1`, `EUN1`, `EUW1`, `JP1`, `KR`, `LA1`,
+  `LA2`, `NA1`, `OC1`, `TR1`, `RU`, `PH2`, `SG2`, `TH2`, `TW2`, `VN2`. Regional values: `AMERICAS`, `ASIA`,
+  `EUROPE`, `SEA`.
+- match-v5 routing: `AMERICAS` ← NA1, BR1, LA1, LA2 · `ASIA` ← KR, JP1 · `EUROPE` ← EUN1, EUW1, TR1, RU
+  · `SEA` ← OC1, PH2, SG2, TH2, TW2, VN2. account-v1 accepts `AMERICAS`, `ASIA`, `EUROPE` (any cluster
+  can look up any account; SEA platforms use `ASIA`). Re-check the table when Riot adds platforms.
 - Flow: Riot ID → PUUID (account-v1) → match IDs → match → timeline.
 - The timeline has per-minute frames (gold, CS, XP, position per player) and positioned events (kills,
   wards, items, objectives). It powers the post-game review.
-- Each user brings their own key. Development keys expire every 24 h; personal keys do not and are meant
-  for individual projects. Limits for both: 20 requests/s and 100 per 2 min. Implement a rate-limited
-  queue that honors rate-limit headers and `Retry-After`.
-- On 401/403, show a clear banner with how to renew the key.
+- Each user brings their own key. Development keys expire every 24 h; personal keys do not and are for
+  "products intended for just the developer or a small private community". Personal key limits: 20
+  requests/s and 100 per 2 min, per region. Rate-limited queue honors rate-limit headers and `Retry-After`.
+- On 401/403: a clear "renew your key" message on the System page and a banner in the UI, each with a
+  field to paste the new key (stored in the secret store).
 - A finished match can take minutes to appear: retry with backoff.
 
 ### 5.4 Data Dragon (static, official)
-- Versions: `https://ddragon.leagueoflegends.com/api/versions.json`.
+- Versions: `https://ddragon.leagueoflegends.com/api/versions.json` (latest 16.23.1 = in-game 26.23).
 - Data per locale: `.../cdn/{version}/data/{locale}/item.json`, `champion.json`, `runesReforged.json`.
 - Item and champion icons come from here. Cache per version in the data directory.
 
 ### 5.5 Benchmarks
 - Format: versioned JSON per patch and rank tier, keyed by champion and role, with metric values at
-  minute marks (CS, K+A, deaths, KP, wards placed, roaming K+A) and win rate by game length.
+  minute marks and win rate by game length ([`ARCHITECTURE.md`](ARCHITECTURE.md#13-benchmarks-format-v1)).
 - Sources, in order of preference:
   1. **Bundled community dataset** in `data/benchmarks/`, produced by the builder below.
-  2. **Benchmark builder** (`wardlight benchmarks build --tier EMERALD --patch 26.23 --matches 2000`):
-     samples ranked matches through the Riot API with the user's key, respecting rate limits, and
-     writes aggregate stats (approved use: aggregate stats that do not target specific players).
-  3. **Personal baseline**: rolling average of the player's own last N games per champion.
+  2. **Benchmark builder** (Settings > Developer, or `wardlight benchmarks build --tier EMERALD
+     --patch 16.23 --matches 2000`): samples ranked matches through the Riot API with the user's key,
+     respecting rate limits, and writes aggregate stats that do not target specific players.
+  3. **Personal baseline**: rolling average of the player's own last N games per champion and role.
 - Never scrape statistics websites.
 
 ### 5.6 Recording and replay
-- From milestone M1: a command records a real match (Live Client snapshots every second, events,
-  champion select session) into a `.jsonl.gz` file.
-- Replay mode plays a recording at 1×, 10× or instantly. This is how the app is developed and tested
-  without the game. Recordings used as fixtures are anonymized (replace other players' names and IDs).
+- From M1: record a real match (Live Client snapshots every second, events, champion select session)
+  into a `.jsonl.gz` file, from Settings > Developer or `wardlight record`.
+- Replay plays a recording at 1×, 10× or instantly through the same ports as a real game. This is how
+  the app is developed and tested without the game. Fixtures are anonymized.
+  Format: [`ARCHITECTURE.md`](ARCHITECTURE.md#12-recording-format-v1).
 
 ## 6. Game lifecycle
 
@@ -132,7 +163,7 @@ Once configured, the player opens Wardlight and plays. Nothing is copied or past
 
 ## 7. User interface
 
-Visual details in `docs/DESIGN.md` and the reference `docs/design/mockup.html`.
+Visual details in [`DESIGN.md`](DESIGN.md) and the reference `docs/design/mockup.html`.
 
 ### 7.1 Game (main tab)
 Cards, all visible at once on a 1920×1080 window; reflows to two columns and then one column on
@@ -170,66 +201,80 @@ smaller windows (live card always first):
 - **Spend:** today, 7 days, 30 days, current month, month-end projection; by feature, model and game.
   Daily spend chart stacked by feature.
 - **Simulator:** "if I used model X for everything", computed from the real recorded token counts.
-- **Monthly budget** with progress bar, warning at 80%, hard stop at 100% (falls back to local and says so).
+- **Monthly budget** (default US$ 10) with progress bar, warning at 80%, hard stop at 100% (falls back
+  to local and says so).
 - **Recent calls:** time, feature, model, tokens, cost, latency, prompt version.
-- Currency: USD plus an optional second currency with a configurable exchange rate.
+- Currency: USD plus an optional second currency (none by default) with a configurable exchange rate.
 
 ### 7.5 Settings
-Riot accounts (Riot ID + platform), API keys (Riot, Anthropic) with status, connectivity endpoints,
-poll interval, session limits, goals, language, theme, compact mode, currency, export and delete data.
+Riot accounts (Riot ID + platform), API keys (Riot, Anthropic) with status and a paste field,
+connectivity endpoints, poll interval, session limits (default: at most 4 games a day, stop after 2
+losses in a row, shown as reminders), goals, language, theme, compact mode, currency, desktop options
+(start with Windows, show on champion select, notifications), export and delete data.
+**Developer** section: record a match, replay a recording (1×/10×/instant), anonymize a recording, run
+evals, build benchmarks, open the data folder.
 
 ### 7.6 First-run setup wizard
-1. Language and Riot account (Riot ID + platform). 2. Riot API key (with link and explanation of key types).
-3. Connectivity check (runs the doctor). 4. AI setup: local (pick and install a model, with hardware
-hints), Claude (paste key), or both; per-feature defaults. 5. Session limits and goals. 6. Import the last
+1. Language and Riot account (Riot ID + platform). 2. Riot API key (with link and explanation of key
+types). 3. Connectivity: detects the League install (default paths and
+`C:\ProgramData\Riot Games\RiotClientInstalls.json`), the LCU, the Live Client (when a game runs) and
+Ollama; runs the doctor. 4. AI setup: local (if Ollama is missing, explain and, with consent, open the
+official installer or run winget; pick and pull a model with hardware hints and a progress bar),
+Claude only (paste key), or both; per-feature defaults. 5. Session limits and goals. 6. Import the last
 20 matches to build the first profile.
 
-### 7.7 System status (doctor)
-A page and a CLI command (`wardlight doctor`) that checks: Live Client reachable (when a game is
-running), LCU lockfile found and API reachable, Riot API key valid, Data Dragon reachable, Ollama
-reachable and models present, Anthropic key valid, disk space. Every failure comes with a concrete fix.
+### 7.7 System page (doctor)
+Checks: Live Client reachable (when a game is running), LCU lockfile found and API reachable, Riot API
+key valid, Data Dragon reachable, Ollama reachable and models present, Anthropic key valid, disk space.
+Every failure comes with a concrete fix. **Live probe**: with a game running, tries every route
+(`127.0.0.1`, `host.docker.internal`, the Windows host IP) and reports which works. Runtime metrics
+([`TESTING.md`](TESTING.md#7-runtime-metrics)). Same checks from `wardlight doctor` for development.
 
 ## 8. LLM
 
 ### 8.1 Providers and routing
 `LLMRouter.run(feature, context) -> ValidatedResult` picks the provider from the feature setting, builds
-the prompt, calls the model, validates, records cost and applies fallback. Providers:
-- `OllamaProvider` (`/api/chat` with JSON-schema structured output; `/api/tags`, `/api/pull`,
-  `/api/delete`, `/api/ps` for model management).
-- `AnthropicProvider` (official SDK; prompt caching for the stable part of the context).
+the prompt, calls the model, validates, records cost and applies fallback
+([`ARCHITECTURE.md`](ARCHITECTURE.md#6-llm)). Providers:
+- `OllamaProvider` over plain httpx (`/api/chat` with JSON-schema structured output; `/api/tags`,
+  `/api/pull`, `/api/delete`, `/api/ps` for model management). ADR 0005.
+- `AnthropicProvider` (official SDK; structured outputs; prompt caching for the stable part of the
+  context; refusal stop reason handled).
 - `OpenAICompatibleProvider` for other local servers (LM Studio, llama.cpp server) by base URL.
 
-Suggested defaults (user can change everything):
+**Local first.** Without a Claude key every feature uses the local model. Suggested defaults once a
+Claude key exists (the user can change everything):
 
-| Feature | Default | Alternative | Note |
+| Feature | With Claude key | Without | Note |
 |---|---|---|---|
-| Pre-game | Haiku 5.5 | local / Sonnet 5.5 | One call per game |
+| Pre-game | Haiku 5.5 | local | One call per game |
 | Live | Haiku 5.5 | local | Many short calls: must be cheap and fast |
-| Post-game | Sonnet 5.5 | Haiku 5.5 / local | Quality matters most here; latency does not |
-| Weekly review | Sonnet 5.5 | Opus 5.5 | Once a week; the only place Opus makes sense |
+| Post-game | Sonnet 5.5 | local | Quality matters most here; latency does not |
+| Weekly review | Sonnet 5.5 | local | Once a week; Opus 5.5 is an option |
 
-If no Claude key is configured, every feature defaults to the local model.
-Model IDs: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (confirm in Anthropic's docs).
+Model IDs (verified 2026-11-29): `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`.
 
 ### 8.2 Local model setup
-- Ollama ships as a Compose service with a persistent models volume; an init step pulls the configured
-  default model on first start. GPU is opt-in through a Compose override (see `docs/DEPLOYMENT.md`).
+- Desktop mode: Ollama for Windows installed by the user (the wizard helps); Wardlight talks to
+  `http://127.0.0.1:11434`. Docker mode: Ollama ships as a Compose service with a persistent models
+  volume (or an existing Ollama is used). Models are pulled from the UI with progress.
 - Recommended models live in `config/local-models.yaml` as tiers by memory (CPU-only, ~8 GB, ~12–16 GB,
-  ~24 GB VRAM). Verify every tag exists on the Ollama library before adding it; evaluate at least two
-  candidates per tier against recorded games and Claude output, and record the result in an ADR.
-- Detect hardware when possible (Ollama's `/api/ps` and logs, `nvidia-smi` when available); otherwise
-  ask the user in the wizard.
+  ~24 GB VRAM). Verify every tag exists on the Ollama library; evaluate at least two candidates per
+  tier with the eval suite (§8.5) and record the result in an ADR.
+- Detect hardware when possible (Ollama's `/api/ps`, the server log, `nvidia-smi` when available);
+  otherwise ask in the wizard.
 - Local inference shares the GPU with the game: measure the FPS impact and offer "don't use the local
   model during a match" (falls back to deterministic content or Claude).
 
 ### 8.3 Prompts
 - One file per feature in `src/wardlight/prompts/`, versioned; the version is stored with every call.
+  Any prompt change bumps the version and runs the evals.
 - Context assembled by code: compact profile (1–2k tokens), champion data from Data Dragon, the list of
   allowed items (IDs and localized names), game state summarized as numbers.
 - Output: fixed JSON schema per feature. Live example:
   `{situation, options:[{title, why, applies_when}], build:{options:[item_id], why}, watch_out:[...]}`.
-- Validation: Pydantic + IDs within the allowed list + policy guardrail (see `docs/RIOT_POLICY.md`).
-  On failure retry once; on a second failure show only deterministic data.
+- Validation: Pydantic + IDs within the allowed list + policy guardrail + grounding check. On failure
+  retry once; on a second failure show only deterministic data.
 - Models do not know the current patch: never trust model knowledge about items or numbers.
 
 ### 8.4 Live read refresh policy
@@ -239,11 +284,16 @@ Model IDs: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (confirm i
   a trigger.
 - Minimum 45 s between reads, cap per game (default 25), cancel when the game ends.
 
+### 8.5 Evaluations
+An offline eval suite scores every feature × provider × model × prompt version on anonymized recorded
+games (JSON validity, guardrail pass rate, grounding, allow-list violations, latency, tokens, cost).
+Stub model in CI, real models locally. Details: [`TESTING.md`](TESTING.md#4-llm-evaluations).
+
 ## 9. Costs
 
 ### 9.1 Price table
-USD per million tokens, from Anthropic's official pricing page on 2026-11-28. Stored in the database with
-an effective date and editable in the UI.
+USD per million tokens, from Anthropic's official pricing (checked 2026-11-29). Stored in the database
+with an effective date and editable in the UI.
 
 | Model | Input | Output | Cache read | Cache write (5 min) |
 |---|---|---|---|---|
@@ -272,7 +322,7 @@ Pure functions, tested on recorded timelines:
 - CS and gold at 10 and 15 min; diff vs. lane opponent.
 - Cumulative KP per minute; roaming K+A (by position in the timeline).
 - Deaths: minute, position, alone or not (no ally within a radius), under tower, what the team lost next.
-- Wards placed before 10 min, control wards bought, vision per minute.
+- Wards placed before 10 min, control wards bought, vision per minute, damage share.
 - Item completion times; minutes without CS late in the game.
 - Session: position of the game in the day, streaks, weekday and hour.
 - Recurring patterns over the last N games → focus-point candidates (rule-based with configurable
@@ -280,65 +330,69 @@ Pure functions, tested on recorded timelines:
 
 ## 11. Persistence
 
-SQLite with Alembic migrations. Minimum tables: `accounts`, `settings`, `pricing`, `matches`,
-`match_metrics`, `deaths`, `pregame_plans`, `live_reads`, `postgame_reports`, `profile_versions`,
-`sessions`, `llm_calls`, `recordings`. Raw Riot responses as compressed files in the data directory.
+SQLite with Alembic migrations, applied at startup. Tables and columns:
+[`ARCHITECTURE.md`](ARCHITECTURE.md#11-persistence). Raw Riot responses as compressed files in the data
+directory.
 
 ## 12. Configuration and secrets
 
 - 12-factor style: environment variables (with `.env` for Docker Compose), validated by
   `pydantic-settings`; `.env.example` documents every variable with safe defaults.
-- Secrets can come from env vars, Docker secrets or the setup wizard. Wizard-entered secrets are stored
-  in a separate file in the data volume with `0600` permissions, never returned by the API (masked),
-  never logged, never sent to an LLM.
-- The server binds to `127.0.0.1` on the host by default. Optional LAN access (e.g. to view on a tablet)
-  is off by default and requires an access token.
+- Secrets: Windows Credential Manager through keyring in the desktop app; environment variables,
+  Docker secrets or a `0600` secrets file in the data volume in Docker mode. Never returned by the API
+  (masked), never logged, never sent to an LLM.
+- The server binds to `127.0.0.1` by default. Optional LAN access (e.g. to view on a tablet) is off by
+  default and requires an access token. The desktop sidecar always requires its per-launch token.
 
 ## 13. Engineering practices
 
-- Layered code: adapters (I/O) → domain (pure) → services (orchestration) → API → UI.
-- Typed everywhere (mypy strict on domain/services; TypeScript strict).
-- Unit tests for all of `domain/`; adapter tests with respx; end-to-end replay test of a recorded game in CI.
-- Structured logs with rotation in the data dir; never log secrets.
-- Failures (network, game API gone, LLM down) never crash the app: each card shows what it has.
-- Accessibility: keyboard navigation, AA contrast, no color-only signals.
-- Dependencies: few and mature, ranges in manifests, exact versions in lockfiles, automated update PRs.
-  Verified list in `docs/DEPENDENCIES.md`.
+Layered code with enforced boundaries, typed everywhere, tests at every level, structured logs with
+rotation in the data dir, failures that never crash the app, accessibility (keyboard navigation, AA
+contrast, no color-only signals), few mature dependencies. See [`ARCHITECTURE.md`](ARCHITECTURE.md),
+[`TESTING.md`](TESTING.md) and [`DEPENDENCIES.md`](DEPENDENCIES.md).
 
 ## 14. Repository and GitHub workflow
 
-- Public repository. Conventional Commits, one branch per issue, PRs with description and checklist,
-  CI green before squash-merge, protected `main`.
-- Milestones and issues on GitHub mirror section 15. Labels: `type:*`, `area:*`, `priority:*`.
-- Automated releases from Conventional Commits (changelog + semver tags); Docker image published to
-  GitHub Container Registry on release.
-- Community files: README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR templates.
-- Riot's legal boilerplate visible in the README and in the app footer (exact text from Riot's policies page).
+- Public repository. Conventional Commits, one branch per issue, PRs with summary, test notes and
+  checklist, CI green before squash-merge, protected `main` (required `CI / ok` check).
+- Milestones and issues on GitHub mirror section 15. Labels: `type:*`, `area:*`, `priority:*`,
+  `needs:maintainer`.
+- Automated releases from Conventional Commits (release-please: changelog + semver tag); on release the
+  Docker image goes to GitHub Container Registry (amd64 + arm64) and the Windows installer plus the
+  signed updater manifest are attached to the GitHub Release.
+- Community files: README, LICENSE (Apache-2.0), CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR
+  templates. Riot's legal boilerplate in the README and in the app footer.
 
 ## 15. Milestones
 
 | Milestone | Delivers | Done when |
 |---|---|---|
-| M0 Foundation | Repo, structure, tooling, CI, pre-commit, community files, Dockerfile + Compose (app + Ollama), `.env.example`, empty UI shell | `docker compose up` serves the shell; CI green |
-| M1 Data | Adapters (Live Client, LCU, Riot API, Data Dragon), `game_watcher`, recorder and replay, `doctor` | A real game is recorded and plays back in replay mode, inside Docker |
-| M2 Post-game | Metrics, benchmarks format + personal baseline, Post-game tab (no LLM yet) | Metrics match hand-checked values on a recorded fixture |
-| M3 LLM & costs | `LLMRouter`, three providers, cost tracking, Models & Costs tab, local model install UI, post-game review with LLM | Switching models in the UI changes the provider; costs add up correctly; a model installs from the UI |
-| M4 Pre-game | Champion select, game plan, Game tab static sections, setup wizard | Plan shows before loading ends; a new user can set up without editing files |
+| M0 Foundation | Repo hygiene and secret scanning, docs, backend and frontend skeletons with enforced layers, tooling, CI (backend, frontend, docs, Docker), Renovate, release automation, community files, Dockerfile + Compose, `.env.example`, empty UI shell | `docker compose up` serves the shell; CI green |
+| M1 Data | **Desktop walking skeleton** (Tauri shell, sidecar, installer, tray, CI Windows build + smoke test), storage, secret store, adapters (Live Client, LCU, Riot API, Data Dragon), event bus + game watcher, recorder and replay, doctor + System page, host setup | A real game is recorded and plays back in replay mode, in Docker and in the desktop build |
+| M2 Post-game | Match import, metrics, benchmarks format + personal baseline, Post-game tab (no LLM yet) | Metrics match hand-checked values on a recorded fixture |
+| M3 LLM & costs | `LLMRouter`, three providers, cost tracking, Models & Costs tab, local model install UI, eval suite, post-game review with LLM | Switching models in the UI changes the provider; costs add up correctly; a model installs from the UI |
+| M4 Pre-game | Champion select, game plan, Game tab static sections, setup wizard (incl. Ollama detection/install) | Plan shows before loading ends; a new user can set up without editing files |
 | M5 Live | Live card, pace, phase by clock, guardrails | Full replay without guardrail violations; per-game cap respected |
 | M6 Progress | Profile, session patterns, weekly review, goals, benchmark builder | Profile updates by itself after each game |
-| M7 Polish | Responsive layouts, compact mode, PWA install, i18n (en + one more), release automation | A non-developer installs and uses it for a week from the README |
+| M7 Polish | Responsive layouts, compact mode, PWA, i18n (en + one more), auto-update flow, release polish | A non-developer installs and uses it for a week from the README |
 
 Post-game comes before live on purpose: it holds the most value and carries no policy risk.
 
 ## 16. Out of scope
 
 In-game overlay, voice, importing runes or items into the client, any automated action, data about other
-players beyond what the match shows, hosted multi-user service.
+players beyond what the match shows, hosted multi-user service, paid code signing.
 
-## 17. Questions for the maintainer before starting
+## 17. Decisions and open questions
 
-1. License (MIT or Apache-2.0 suggested) and final project name.
-2. Hardware for local models (GPU and VRAM) and Docker setup (Docker Desktop or Docker Engine in WSL).
-3. Riot API key type available (development or personal) and whether a Claude Console key exists.
-4. Default monthly LLM budget and secondary currency.
-5. Default session limits (suggestion: at most 4 games per day, stop after 2 losses in a row).
+Answered at kickoff (2026-11-29): license Apache-2.0; name Wardlight; local LLM first (Claude provider
+built and tested with mocks until a key exists); monthly budget US$ 10; no secondary currency by
+default; session limits 4 games/day and stop after 2 losses in a row, as reminders; Renovate,
+release-please, plain httpx for Ollama, multi-arch images; desktop-first distribution (ADR 0002).
+
+Open (tracked in [`PLAN.md`](PLAN.md)):
+- Riot product registration for public distribution: Riot's general policies say "All products must be
+  registered in, and audited by Riot Games through the Developer Portal", and personal keys are for
+  "just the developer or a small private community". Before a public release (M7) the maintainer
+  decides how to register Wardlight (see [`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)).
+- Free code signing (e.g. SignPath Foundation): to be evaluated; the maintainer approves before applying.
