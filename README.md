@@ -75,8 +75,9 @@ any connection problem with a fix.
 
 ## Contributing
 
-Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). Security issues: [`SECURITY.md`](SECURITY.md).
+Wardlight is a personal project: external issues and pull requests aren't accepted, but forks are
+welcome under the license ([`CONTRIBUTING.md`](CONTRIBUTING.md)). Report security issues privately
+([`SECURITY.md`](SECURITY.md)).
 
 ## License
 

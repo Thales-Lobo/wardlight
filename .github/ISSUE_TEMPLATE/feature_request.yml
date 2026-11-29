@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea or an improvement.
+description: Plan a feature or an improvement (maintainer's planning template).
 labels: ["type:feat"]
 body:
   - type: markdown
