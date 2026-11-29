@@ -157,6 +157,9 @@ Notes:
 
 ## 4. Development
 
+- Toolchain: Python 3.14 with [uv](https://docs.astral.sh/uv/), Node 26 LTS with
+  [pnpm](https://pnpm.io/) 12, and Rust through rustup for the desktop shell (pinned in
+  `desktop/rust-toolchain.toml`); Docker is optional. Commands are in [`CLAUDE.md`](../CLAUDE.md).
 - Day-to-day development runs natively in WSL or Linux with `uv` and `pnpm` (fast reloads); tests never
   need the game or the network.
 - `wardlight setup` (idempotent, dry run first) detects the OS, WSL networking mode, Docker type and GPU

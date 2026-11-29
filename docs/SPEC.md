@@ -385,8 +385,10 @@ contrast, no color-only signals), few mature dependencies. See [`ARCHITECTURE.md
 - Automated releases from Conventional Commits (release-please: changelog + semver tag); on release the
   Docker image goes to GitHub Container Registry (amd64 + arm64) and the Windows installer plus the
   signed updater manifest are attached to the GitHub Release.
-- Community files: README, LICENSE (Apache-2.0), CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR
-  templates. Riot's legal boilerplate in the README and in the app footer.
+- Personal project, public and open source: no outside contributors or community. Pull requests and
+  issues are limited to collaborators; forks are welcome. Repository files: README, LICENSE
+  (Apache-2.0), a short CONTRIBUTING, SECURITY (private vulnerability reporting), and issue and PR
+  templates used as the maintainer's planning tools. Riot's legal boilerplate in the README and in the app footer.
 
 ## 15. Milestones
 

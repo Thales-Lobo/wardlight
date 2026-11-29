@@ -1,12 +1,13 @@
 name: Bug report
-description: Something does not work as expected.
+description: Something does not work as expected (maintainer's planning template).
 labels: ["type:fix"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. **Do not paste API keys, Riot IDs, real player names or unanonymized
-        recordings.** Replace them with placeholders. Security problems go to SECURITY.md instead.
+        Planning template for the maintainer (external issues are not accepted, see CONTRIBUTING.md).
+        **Never paste API keys, Riot IDs, real player names or unanonymized recordings**: use
+        placeholders.
   - type: input
     id: version
     attributes:
