@@ -38,6 +38,24 @@ jobs:
       - name: pre-commit (files, secrets)
         run: uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
 
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - name: Install (locked)
+        run: uv sync --frozen
+      - name: Lint, types, boundaries, tests with coverage gates
+        run: uv run poe check
+      - name: Sidecar handshake smoke test
+        run: uv run python packaging/smoke_test.py uv run wardlight serve
+      - name: Vulnerability audit
+        run: uv run poe audit
+
   docs:
     name: docs
     runs-on: ubuntu-latest
@@ -57,7 +75,7 @@ jobs:
   ok:
     name: ok
     if: always()
-    needs: [hooks, docs]
+    needs: [hooks, backend, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
