@@ -1,7 +1,6 @@
 # Plan and status
 
-Updated 2026-11-29 · M0 done · current milestone: **M1 Data**, paused for the work queue below
-(#8 merging, then the security review).
+Updated 2026-11-29 · M0 done · current milestone: **M1 Data** (#8 done, #9 next; work queue done).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -52,54 +51,24 @@ Done when a real game is recorded and plays back in replay mode, in Docker and i
 
 ## Work queue (maintainer order, 2026-11-29)
 
-Work top to bottom; tick items here as they land so a new session can resume.
+1. ✓ **Finish #8** (PR #32; follow-ups #33, #34, #35). Still open: when #9 lands, add Alembic's
+   `migrations/` to the PyInstaller spec `datas` and make the smoke test hit an endpoint that touches the
+   database.
+2. ✓ **Security and credentials review** ([`SECURITY_MODEL.md`](SECURITY_MODEL.md)): full-history
+   gitleaks scan clean; findings #37–#46 fixed in PRs #48–#54; requirements added to #10, #11, #14, #15
+   and #47 (M3); Renovate replaced by Dependabot security updates (ADR 0009); repository settings
+   applied; agent rules tightened (later changes need the maintainer).
+3. ✓ **Solo project** (PR #55): short CONTRIBUTING, no Code of Conduct, pull requests limited to
+   collaborators; issue creation is R10.
+4. ✓ **Documentation polish** (PR #57): README as a product page, Mermaid diagrams rendered in CI,
+   CLAUDE.md under 150 lines; screenshots from the replay fixture deferred to #56.
+5. ✓ **Pre-game loadout in the specs** (PR #60): SPEC, ARCHITECTURE §13, DESIGN, RIOT_POLICY; issues #19,
+   #21, #58, #59.
+6. → **Continue M1** with #9 (below).
 
-1. ✓ **Finish #8** (PR #32, merged; follow-ups #33, #34, #35). Still open from it: when #9 lands,
-   add Alembic's `migrations/` to the PyInstaller spec `datas` and make the
-   smoke test hit an endpoint that touches the database.
-2. **Security and credentials review**, before continuing M1. Findings become issues labelled by
-   severity; high ones are fixed first. Done: [`SECURITY_MODEL.md`](SECURITY_MODEL.md), full-history
-   gitleaks scan (clean), findings #37–#46 (high: #37 log redaction, #38 release signing key),
-   requirements added to #10, #11, #14, #15 and new #47 (LLM, M3), ADR 0009 and `dependabot.yml`
-   (Renovate removed), #44 (Docker). Scope:
-   - `docs/SECURITY_MODEL.md`: assets, trust boundaries (game APIs, LCU, Riot API, LLM providers,
-     local API, desktop shell), threats and mitigations.
-   - Secrets end to end (Credential Manager in the desktop app; env or secrets file in Docker; never
-     logged, with a redaction test; never returned by the API; never sent to an LLM);
-     full-history gitleaks scan.
-   - Local API: Host, Origin, token, CORS, SSE, rate limits, with bypass-attempt tests.
-   - LLM: every external string is untrusted data, delimited in prompts; prompt-injection defenses;
-     model output never triggers actions; every output validated.
-   - Desktop: strict CSP, minimal Tauri capabilities, no remote content in the webview, updater key
-     only in GitHub secrets with a passphrase, documented key-rotation procedure.
-   - Docker: non-root, read-only root filesystem where possible, `cap_drop: ALL`,
-     `no-new-privileges`.
-   - Supply chain and CI: CodeQL (Python, TypeScript, Actions), OpenSSF Scorecard, zizmor,
-     SHA-pinned actions with least privilege, Dependabot security alerts and security updates,
-     SBOM for releases. **Renovate is removed** (R1, ADR).
-   - Apply the repository settings from items 2–3 first, then tighten `.claude/settings.json`
-     (block `gh api` calls that delete or change repository settings, force pushes in any form
-     including `+refspec`, other ways to read `.env`). After that, **ask the maintainer before any
-     further settings change**.
-3. ✓ **Solo project** (settings applied; issue creation needs R10): Wardlight is public and open
-   source but personal: no outside contributors, no
-   community. Short `CONTRIBUTING.md` (external issues and PRs not accepted, forks welcome, security
-   reports through private vulnerability reporting); delete `CODE_OF_CONDUCT.md` and community
-   wording; keep issue and PR templates as planning tools; turn off wiki, projects, discussions;
-   limit interactions to collaborators if GitHub allows it. The branch → PR → CI → squash flow stays.
-4. **Documentation polish** (now, then refreshed at the end of every milestone): README as a product
-   page (pitch, badges, hero image, highlights, "how it works" diagram, install, FAQ, legal); Mermaid
-   diagrams in the docs they explain (system context, hexagonal layers, game lifecycle state machine,
-   sequences champ select → plan, live tick → live read, game end → review, desktop components,
-   deployment modes), rendered in CI; review every doc for clarity, consistency and duplication;
-   `CLAUDE.md` under 150 lines. Screenshots: a Playwright task against the replay fixture at wide,
-   medium and compact sizes (optimized, alt text, no personal data, `docs/assets/`) is **deferred
-   until screens have real content**; until then the hero image is the mockup, labelled as a concept.
-5. **Pre-game loadout** (runes, summoner spells, skill order, each with situational alternatives and
-   a one-line reason; grounded in match-v5 aggregates and the player's history; names and icons from
-   Data Dragon; display only, never imported into the client): write it into SPEC (M4, benchmarks
-   format in M2/M6), RIOT_POLICY and the M2/M4/M6 issues now; build it in those milestones.
-6. **Continue M1** as planned (below).
+Standing rules from this round: at the end of every milestone, refresh the docs (README, diagrams,
+screenshots once #56 exists) and do one dependency update pass (one PR, CI green, ADR 0009); ask the
+maintainer before changing `.claude/settings.json` or repository settings.
 
 ## M1 work in progress
 
@@ -160,4 +129,7 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-Follow the work queue above; M1 resumes with #9 after items 1–5.
+1. Merge the open docs PRs (#57, #60, #62); then add the end-of-milestone docs refresh and dependency
+   pass to CLAUDE.md's definition of done (after #57, which rewrites CLAUDE.md).
+2. #9 storage in `.worktrees/storage` (fix the migration nullability mismatch, docs, PR), then #10, #15
+   and the adapters (#13, #14, #11, #12), as in "M1 Data" above.
