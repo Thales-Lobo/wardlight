@@ -4,18 +4,22 @@ Secrets are not settings: API keys come from the secret store (see docs/ARCHITEC
 Every variable is documented in `.env.example`.
 """
 
+import re
 import sys
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal, Self
 
 import platformdirs
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_NAME = "wardlight"
 _SOURCE_ROOT = Path(__file__).resolve().parents[2]
 DESKTOP_ORIGINS = ("http://tauri.localhost", "https://tauri.localhost", "tauri://localhost")
+DEV_SERVER_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")  # `pnpm -C web dev`
+MIN_API_TOKEN_LENGTH = 32
+_ORIGIN = re.compile(r"^https?://(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?$")
 
 
 class Runtime(StrEnum):
@@ -67,6 +71,24 @@ class Settings(BaseSettings):
     log_format: Literal["console", "json"] = "console"
     metrics_enabled: bool = False
 
+    @field_validator("api_token")
+    @classmethod
+    def _strong_token(cls, token: SecretStr | None) -> SecretStr | None:
+        if token is not None and len(token.get_secret_value()) < MIN_API_TOKEN_LENGTH:
+            raise ValueError(
+                f"WARDLIGHT_API_TOKEN must have at least {MIN_API_TOKEN_LENGTH} characters; "
+                'generate one with: python -c "import secrets; print(secrets.token_urlsafe(32))"'
+            )
+        return token
+
+    @field_validator("public_origins")
+    @classmethod
+    def _valid_origins(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            if not _ORIGIN.match(origin.lower()):
+                raise ValueError(f"not an origin (scheme://host[:port], no '*'): {origin!r}")
+        return origins
+
     @model_validator(mode="after")
     def _lan_needs_token(self) -> Self:
         if self.lan_access and self.api_token is None:
@@ -84,7 +106,8 @@ class Settings(BaseSettings):
         return candidate if (candidate / "index.html").is_file() else None
 
     def browser_origins(self) -> list[str]:
-        """Origins allowed to make state-changing requests from a browser."""
+        """Origins allowed to call the API from a browser (the dev server too, in native mode)."""
         if self.public_origins:
             return list(self.public_origins)
-        return [f"http://{host}:{self.port}" for host in ("127.0.0.1", "localhost")]
+        served = [f"http://{host}:{self.port}" for host in ("127.0.0.1", "localhost")]
+        return served + list(DEV_SERVER_ORIGINS) if self.runtime is Runtime.NATIVE else served
