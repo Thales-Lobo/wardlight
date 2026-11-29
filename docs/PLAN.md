@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-11-29 · current milestone: **M0 Foundation**.
+Updated 2026-11-29 · M0 done · current milestone: **M1 Data**.
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -10,8 +10,8 @@ whenever the plan changes.
 
 | Milestone | Status | Issues |
 |---|---|---|
-| M0 Foundation | in progress | #1 ✓ · #2 · #3 · #4 · #5 · #6 · #7 |
-| M1 Data | planned | #8 · #9 · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
+| M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
+| M1 Data | next | #8 · #9 · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -19,23 +19,23 @@ whenever the plan changes.
 | M6 Progress | not planned in detail | |
 | M7 Polish | not planned in detail | |
 
-## M0 Foundation
+## M0 Foundation (done)
 
-Order and notes. CI grows with the code: each PR adds the CI job for what it introduces, so every PR
-is validated by its own job; #7 finishes automation and makes `CI / ok` required.
+What exists now:
 
-1. #1 Repository hygiene and secret scanning — done.
-2. #2 Fold the kickoff decisions into the docs (this file, ARCHITECTURE, TESTING, ADRs 0002–0007).
-3. #3 Community files, Apache-2.0 license, templates; docs job in CI (markdownlint + lychee).
-4. #4 Backend skeleton: uv project, hexagonal packages, Settings, composition root, FastAPI health with
-   auth middleware, CLI (`serve`, `healthcheck`, `version`, `openapi`), ruff/mypy/import-linter/pytest
-   with coverage gates, poe tasks, `certs/riotgames.pem`; backend CI job + `ok` gate.
-5. #5 Web shell: Vite + React + TS strict + Tailwind tokens + i18n + routes + footer boilerplate +
-   generated API client; frontend CI job.
-6. #6 Dockerfile and Compose files, `.env.example`; Docker CI job (build, size report, container health).
-7. #7 Renovate config, release-please, GHCR multi-arch publish; ruleset requires `CI / ok`.
+- Repository hygiene, gitleaks with Riot/Anthropic key rules, GitHub secret scanning + push protection.
+- Docs as the source of truth (this file, SPEC, ARCHITECTURE, TESTING, DEPLOYMENT, DESIGN, RIOT_POLICY,
+  DEPENDENCIES, ADRs 0001–0008), community files, Apache-2.0.
+- Backend skeleton (hexagonal, enforced by import-linter): settings, composition root, logging with
+  redaction, `/api/health`, security middleware, sidecar handshake (`serve --port 0 --token-stdin`).
+- Web shell: tabs, compact mode, System page, footer with Riot boilerplate, generated API types,
+  boundaries lint, 70 % coverage gate, bundle budget.
+- Docker image + Compose (app, Ollama profile, mode B, NVIDIA, AMD), `.env.example`.
+- CI: hooks, backend, frontend, docker, docs → `ok` (required on `main`); release-please + GHCR
+  multi-arch image with provenance; Renovate config (app install pending, R1).
 
-Done when `docker compose up -d` serves the shell at `http://127.0.0.1:8765` and CI is green.
+Changes to the plan made during M0: `httpx2` replaces `httpx`/`respx` (ADR 0008); pnpm's minimum
+release age is kept (Renovate waits 3 days); frontend tests live in `web/tests/`.
 
 ## M1 Data
 
@@ -81,4 +81,4 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-Finish #2 (this PR), then #3 and #4.
+Start M1 with #8 (desktop walking skeleton), then #9 storage, #10 secrets, #15 event bus.

@@ -39,6 +39,7 @@ repos:
     rev: v0.24.2
     hooks:
       - id: markdownlint-cli2
+        pass_filenames: false # the config's globs cover every Markdown file
 
   - repo: https://github.com/compilerla/conventional-pre-commit
     rev: v4.5.0
