@@ -296,8 +296,19 @@ A recording is a gzip-compressed JSON Lines file (`.jsonl.gz`) in `<data>/record
  "generated_at":"2026-11-29T00:00:00Z","sample_matches":2000,
  "entries":[{"champion_id":7,"role":"MIDDLE","games":120,
              "metrics":{"cs":{"10":78.2,"15":121.0},"kp":{"10":0.35,"15":0.42}},
-             "win_rate_by_length":{"0-25":0.52,"25-35":0.50,"35+":0.47}}]}
+             "win_rate_by_length":{"0-25":0.52,"25-35":0.50,"35+":0.47},
+             "loadouts":{
+               "runes":[{"primary":8100,"secondary":8200,"perks":[8112,8143,8138,8135,8226,8237],
+                         "shards":[5008,5008,5001],"games":64,"pick_rate":0.53,"win_rate":0.51}],
+               "spells":[{"ids":[4,14],"games":90,"pick_rate":0.75,"win_rate":0.52}],
+               "skill_order":[{"max":"QWE","first_levels":"QEWQ","games":70,"pick_rate":0.58,
+                               "win_rate":0.51}]}}]}
 ```
+
+`loadouts` lists the most picked options per champion, role and tier (rune IDs from `runesReforged.json`,
+spell IDs from `summoner.json`, the keystone is the first primary perk). Win rates are shown only above a
+minimum sample (20 games); below it the UI shows pick rate alone. The format is still v1: no dataset has
+been published yet.
 
 `patch` is the Data Dragon `major.minor` (Data Dragon `16.23.x` is in-game patch 26.23). Lookups fall
 back champion+role+tier → champion+role (any tier) → personal baseline; a generic role-only target is

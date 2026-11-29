@@ -37,7 +37,8 @@ rewards; scripts and bots can lead to suspensions.
 - Tracking enemy ultimate cooldowns (Riot's own example), including manual "mark as used" buttons, and
   enemy summoner spell timers.
 - Identifying or analyzing players the game hides (e.g. names in ranked champion select).
-- Automating actions: buying items, leveling abilities, accepting queues, pushing anything into the client.
+- Automating actions: buying items, leveling abilities, accepting queues, pushing anything into the client
+  (rune pages, item sets, summoner spells, settings). Wardlight shows loadouts; the player sets them.
 - MMR calculators or alternatives to the official ranking.
 - Win rates for Augments or Arena items.
 - Resembling Riot's games or client in style; Riot trademarks only where unavoidable.
@@ -87,10 +88,13 @@ rewards; scripts and bots can lead to suspensions.
    positions or enemy-side timers. Rejected: one retry with a warning; rejected again: the card shows numbers only.
 4. **Tests:** every live feature ships with guardrail tests, including forbidden examples.
 5. **No third-party network calls during a match** other than the configured LLM provider.
-6. **Hidden identities are dropped at the edge:** the LCU adapter removes other players' identity fields
+6. **The LCU is read-only:** the adapter allows only `GET` on an allow-list of endpoints (client phase,
+   champion select session). Loadouts are display only and there is no code path that writes to the
+   client.
+7. **Hidden identities are dropped at the edge:** the LCU adapter removes other players' identity fields
    from champion select payloads before anything else sees them; recordings used as fixtures are
    anonymized and a test enforces it.
-7. **Desktop features stay passive:** "show the window when champion select starts" only brings the
+8. **Desktop features stay passive:** "show the window when champion select starts" only brings the
    Wardlight window up; it never interacts with the League client, and notifications never make sound.
 
 ## Sources
