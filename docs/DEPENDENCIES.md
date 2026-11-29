@@ -7,6 +7,11 @@ re-check the latest release, prefer what is already here, and record non-obvious
 Update PRs are automated with Renovate (uv, pnpm, cargo, Dockerfile and Compose digests, GitHub
 Actions, pre-commit).
 
+- `web/package.json` pins exact versions (it is an application); Renovate bumps them.
+- pnpm 12 enforces a minimum release age (packages published in the last day are rejected); keep it.
+  Renovate uses a matching `minimumReleaseAge`, so update PRs never fail on it.
+- Libraries listed below but not yet in a manifest are added in the milestone that needs them.
+
 ## Runtimes and tools
 
 | Tool | Version | Notes |
@@ -83,7 +88,7 @@ weekly review and Data Dragon refresh).
 | recharts | 3.11.3 | Charts |
 | i18next | 27.2.10 | i18n core |
 | react-i18next | 18.0.3 | i18n for React |
-| lucide-react | 1.84.0 | Icons |
+| lucide-react | 1.83.0 | Icons (1.84.0 was inside pnpm's minimum release age on 2026-11-29) |
 | clsx | 2.1.1 | Class names |
 | @fontsource-variable/inter | 5.3.0 | Self-hosted Inter (no network font loading) |
 | workbox-window | 7.4.1 | PWA runtime (with vite-plugin-pwa), Docker/browser mode |

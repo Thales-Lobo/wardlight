@@ -22,7 +22,7 @@ What is tested, how, and which gates CI enforces. Commands are in [`CLAUDE.md`](
 | Unit | `tests/unit/` | All of `domain/` (metrics, rules, lifecycle, routing, pricing, guardrails) and application use cases with fake ports | pytest, Hypothesis (property tests for metrics), polyfactory |
 | Contract | `tests/contract/` | Each outbound adapter against recorded payloads; Live Client models against the game's OpenAPI spec (`/swagger/v3/openapi.json`, captured into fixtures); Riot API models against recorded match-v5 responses | pytest, `httpx2.MockTransport` |
 | Integration | `tests/integration/` | FastAPI app + SQLite (temp file) + adapters wired by `bootstrap` with mocked HTTP transports; migrations up from empty | pytest, FastAPI `TestClient` |
-| Frontend unit | `web/src/**/*.test.tsx` | Components (empty / loading / error states), hooks, formatting, API client | vitest, Testing Library, jsdom |
+| Frontend unit | `web/tests/` | Components (empty / loading / error states), hooks, formatting, API client | vitest, Testing Library, jsdom |
 | End-to-end | `web/e2e/` | Playwright against the Docker image running `serve --replay` on an anonymized recording: Game tab updates live, Post-game renders, System page shows checks | Playwright |
 | Packaging smoke | CI on `windows-latest` | The PyInstaller sidecar starts, prints its ready line, `/api/health` answers 200 with the token and 401 without | PowerShell + Python |
 

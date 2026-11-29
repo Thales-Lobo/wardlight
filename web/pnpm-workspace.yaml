@@ -1,0 +1,5 @@
+# pnpm settings for the web app (single package).
+peerDependencyRules:
+  # openapi-typescript 7 declares typescript@^5; it works with 6.0 and CI checks the generated file.
+  allowedVersions:
+    openapi-typescript>typescript: "6"

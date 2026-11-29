@@ -1,0 +1,67 @@
+{
+  "app": {
+    "name": "Wardlight",
+    "skipToContent": "Skip to content"
+  },
+  "state": {
+    "idle": "Idle",
+    "champSelect": "Champion select",
+    "loading": "Loading",
+    "inGame": "In game",
+    "postGame": "Post-game"
+  },
+  "tabs": {
+    "label": "Sections",
+    "game": "Game",
+    "postgame": "Post-game",
+    "progress": "Progress",
+    "costs": "Models & Costs",
+    "settings": "Settings"
+  },
+  "topbar": {
+    "compact": "Compact",
+    "compactHint": "Toggle compact mode (C)",
+    "session": "Today: no games yet"
+  },
+  "footer": {
+    "legal": "Wardlight isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
+    "version": "Version {{version}}",
+    "versionUnknown": "Version unknown",
+    "system": "System status"
+  },
+  "card": {
+    "loading": "Loading…",
+    "error": "This card could not be loaded.",
+    "retry": "Retry"
+  },
+  "game": {
+    "header": "Match",
+    "live": "Live now",
+    "build": "Build",
+    "focus": "Focus",
+    "matchup": "Matchup",
+    "plan": "Plan by phase",
+    "pace": "Your pace",
+    "waiting": "Waiting for a game. Wardlight follows your client and fills this in by itself.",
+    "liveEmpty": "Options for the current situation appear here during a match.",
+    "buildEmpty": "Your build path and its branches appear here once champion select starts.",
+    "focusEmpty": "Your three focus points appear after your first reviewed games.",
+    "matchupEmpty": "Lane matchup tips appear when your opponent is known.",
+    "planEmpty": "The plan for 0–14, 14–25 and 25+ minutes appears before the game.",
+    "paceEmpty": "Your CS, kill participation, deaths and vision against targets appear in game."
+  },
+  "pages": {
+    "postgame": "Your last match review, death timeline and metrics against benchmarks arrive in milestone M2.",
+    "progress": "Trends, champion pool and session patterns arrive in milestone M6.",
+    "costs": "Model choice per feature, spend, budget and local models arrive in milestone M3.",
+    "settings": "Accounts, keys, session limits and preferences arrive with the setup wizard (M1 and M4)."
+  },
+  "system": {
+    "title": "System status",
+    "backend": "Backend",
+    "running": "Running",
+    "version": "Version",
+    "runtime": "Runtime",
+    "unreachable": "The backend is not answering. Restart Wardlight; if it keeps failing, open the logs folder."
+  }
+}
