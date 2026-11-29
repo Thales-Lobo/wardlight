@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-11-29 · M0 done · current milestone: **M1 Data**.
+Updated 2026-11-29 · M0 done · current milestone: **M1 Data** (#8 in review, #9 in progress).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | next | #8 · #9 · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
+| M1 Data | in progress | #8 (PR #32, CI green) · #9 (uncommitted, see below) · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -49,6 +49,65 @@ release age is kept (Renovate waits 3 days); frontend tests live in `web/tests/`
 
 Done when a real game is recorded and plays back in replay mode, in Docker and in the desktop build.
 
+## Where work stopped (2026-11-29, end of session)
+
+### #8 Desktop walking skeleton: code complete, PR #32 is a draft with CI green
+
+Done (commit `00972aa` on `feat/desktop-skeleton`, draft PR #32):
+
+- `desktop/`: Tauri 2 shell. Sidecar supervisor (`src/sidecar.rs`: 256-bit token on stdin, waits for
+  the `WARDLIGHT_READY` line, restarts with backoff up to 30 s, `backend_info` command), single
+  instance, close-to-tray, tray menu (Open, Pause, Open logs folder, Quit), window-state (visibility
+  excluded so `--hidden` works), plugins registered: autostart (`--hidden`), notification, updater,
+  process, opener, log (`desktop.log` in `<data>/logs`). Rust pinned to 1.100.1 (`rust-toolchain.toml`).
+- `packaging/`: PyInstaller one-folder spec (`uv run poe sidecar` after `uv sync --group desktop`),
+  `updater_manifest.py` (writes `latest.json`, unit-tested).
+- Web: `Startup` screen ("Starting…", error with Retry and Open logs folder), `resolveBackend()`
+  (Tauri `backend_info` or same origin), hash router inside the desktop webview.
+- CI: composite action `.github/actions/desktop-build`, `desktop` job on `windows-latest`. Run
+  `46296816379` passed every step on the first try: sidecar build, smoke test on the frozen `.exe`,
+  `cargo fmt`/`clippy -D warnings`/`test`, NSIS build, size budget. Artifact
+  `wardlight-windows-installer` (22 MB zipped, expires 2026-12-13).
+- Release: `release.yml` gets a `desktop` job (signed installer + `.sig` + `.sha256` + `latest.json`);
+  release-please also bumps `desktop/Cargo.toml` and `desktop/Cargo.lock`. Updater key pair generated
+  in `.secrets/` (gitignored); public key in `desktop/updater.pub` and `desktop/tauri.conf.json`.
+
+Left for #8:
+
+1. **Next step:** write the final PR #32 body (summary, test notes, checklist, `Closes #8`), mark it
+   ready, squash merge, confirm #8 closed.
+2. Open follow-up issues for the parts of #8 that depend on later work: tray status and the Pause
+   effect need the event bus (#15; today Pause only flips a flag, the tooltip and emits
+   `pause-changed`); "start with Windows" and "show the window when champion select starts" need a
+   Settings UI (plugin registered, no UI yet); tray labels are hard-coded English (i18n in M7).
+3. When #9 lands, add the Alembic `migrations/` folder to the PyInstaller spec `datas` (Alembic loads
+   migration files from disk, not from the PYZ archive) and extend the smoke test to hit an endpoint
+   that touches the database.
+4. Not verified on a real Windows machine yet (R5). Release path untested until R8 is done; the first
+   release (merge release PR #31) is planned for the end of M1.
+
+### #9 Storage: uncommitted work in a local worktree
+
+- Location: `.worktrees/storage` (git worktree on local branch `feat/storage`, based on `main`
+  `2ff28ab`; nothing committed or pushed; `.worktrees/` is excluded in `.git/info/exclude`).
+- Written: `domain/riot.py` (Platform, Region, match/account routing, RiotId), `domain/accounts.py`,
+  `NotFoundError`/`ConflictError` in `domain/errors.py`, `application/ports/storage.py`,
+  `adapters/outbound/storage/` (`tables.py`, `database.py` with WAL + sync Alembic migrations run in a
+  thread, `migrations/env.py` + `versions/0001_initial.py`, `repositories.py`, `raw_store.py`),
+  bootstrap wiring (`Storage`, API lifespan runs migrations), `create_api(lifespan=...)`, new deps
+  (sqlmodel, alembic, aiosqlite, sqlalchemy[asyncio]), tests `tests/integration/test_storage.py` and
+  `tests/unit/domain/test_riot.py`.
+- State: ruff, mypy and import-linter pass; 86 of 87 tests pass. **Failing:**
+  `test_migrations_match_the_models`: `compare_metadata` reports a `modify_nullable` difference
+  between `0001_initial.py` and the SQLModel tables. Align the column nullability (check
+  `settings.value`, which is nullable in the migration, and the other columns), then update
+  ARCHITECTURE §11 and DEPENDENCIES, and open the PR.
+
+### Other local, uncommitted state (all gitignored)
+
+- `.secrets/updater.key` and `.secrets/updater.password`: the updater signing key (R8).
+- `build/`: local PyInstaller build of the sidecar. `.lol-not-configured/`: empty Compose mount point.
+
 ## M2 Post-game
 
 1. #19 Match import.
@@ -67,7 +126,7 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | open |
 | R3 | Paste the Riot development key into `.env` (`WARDLIGHT_RIOT_API_KEY`) when the agent asks | #12, #19, #23 | later |
 | R4 | Play a match with the recorder on, in mode B and with the desktop build | M1 done criteria, #23 | later |
-| R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | later |
+| R5 | Install a CI build of the desktop app on Windows (artifact `wardlight-windows-installer` of the latest `CI` run on PR #32 or `main`) and report what you see: SmartScreen, window, tray, close-to-tray, second launch, Open logs folder, uninstall keeping data | #8 | open |
 | R6 | Decide how to register Wardlight with Riot before a public release ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | open |
 | R7 | Approve (or not) applying for free code signing (e.g. SignPath Foundation) | M7 | open |
 | R8 | Upload the updater signing key (generated in `.secrets/`, never printed) and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) | first release (end of M1) | open |
@@ -82,4 +141,6 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-Start M1 with #8 (desktop walking skeleton), then #9 storage, #10 secrets, #15 event bus.
+1. Finish #8: final PR #32 body, ready, squash merge; open the follow-up issues listed above.
+2. Finish #9 in `.worktrees/storage`: fix the migration/model nullability mismatch, docs, PR.
+3. Then #10 secrets, #15 event bus + game watcher, and the adapters (#13, #14, #11, #12).
