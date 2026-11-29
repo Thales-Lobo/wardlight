@@ -66,6 +66,9 @@ rewards; scripts and bots can lead to suspensions.
   alpha or beta tests).
 - Wardlight bundles no key: every user runs their own instance with their own development or personal
   key. The maintainer's personal-key application registers Wardlight as a product.
+- **Status (2026-11-29):** the maintainer applied for a personal API key for the product "Wardlight",
+  used only by the maintainer's own instance. Until it is approved, development uses the development
+  key (it expires every 24 hours and is pasted into `.env` when needed).
 - **Open question for the maintainer before a public release (M7):** whether a publicly distributed
   installer, used by people with their own keys, needs its own product registration or a production key.
   Until decided, releases are labeled pre-release and the README tells users to get their own key.

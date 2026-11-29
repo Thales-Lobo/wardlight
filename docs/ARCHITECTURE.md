@@ -194,19 +194,24 @@ web/src/
   `X-Method-Rate-Limit` and `Retry-After`.
 - Background tasks catch, log and continue; the UI shows each card's own error state.
 
-## 9. Security model
+## 9. Security mechanisms
+
+Assets, trust boundaries, threats and the rules every change follows are in
+[`SECURITY_MODEL.md`](SECURITY_MODEL.md); this section only describes how the pieces fit.
 
 - **Binding:** the backend listens on `127.0.0.1` only. LAN access is opt-in and always requires a token.
 - **Desktop:** the shell starts the sidecar with `--port 0 --token-stdin`; the sidecar reads a 256-bit
   per-launch token from stdin, binds a free port and prints `WARDLIGHT_READY {"port": N}`. Only the
   webview receives the token (through a Tauri command). Every `/api` request must carry
   `Authorization: Bearer <token>`; CORS allows only the Tauri origins.
-- **Browser/Docker:** `Host` header allow-list (blocks DNS rebinding), `Origin` check on state-changing
-  requests, no CORS; optional token for LAN mode.
+- **Browser/Docker:** strict `Host` header allow-list (blocks DNS rebinding); cross-site requests
+  refused on API paths (`Origin`, `Sec-Fetch-Site`) and on every state-changing request; no CORS;
+  security headers (CSP with `frame-ancestors 'none'`) on every response; LAN mode needs a token of
+  32+ characters, and repeated failures get `429`. Access decisions use the normalised path.
 - **Secrets:** `SecretStorePort` with backends: Windows Credential Manager through keyring (desktop),
   `0600` JSON file in the data dir (Docker), environment variables and Docker secrets (read-only,
-  highest precedence). The API exposes only `{name, configured, masked}`. structlog has a redaction
-  processor for known secret names and `RGAPI-`/`sk-ant-` patterns.
+  highest precedence). The API exposes only `{name, configured, masked}`; logs go through a redaction
+  processor.
 - **TLS to the game:** Live Client and LCU use certificates signed by Riot's "LoL Game Engineering
   Certificate Authority" (`certs/riotgames.pem`). Chain verification is always on; the host-name check
   is relaxed only where the certificate cannot match (LCU certificate CN is `rclient`; Live Client

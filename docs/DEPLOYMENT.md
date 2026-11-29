@@ -49,7 +49,9 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   `WARDLIGHT_SIDECAR="uv run --project <repo> wardlight" TAURI_APP_PATH=desktop web/node_modules/.bin/tauri dev`
   (`WARDLIGHT_SIDECAR` replaces the bundled sidecar with a development command).
 - Every CI run uploads the unsigned installer as the `wardlight-windows-installer` artifact (14 days).
-  Releases attach the signed installer, its `.sig` and `.sha256`, and `latest.json`.
+  Releases attach the signed installer, its `.sig` and `.sha256`, `latest.json` and a CycloneDX SBOM
+  (`wardlight-<version>-sbom.cdx.json`). The release build uses no caches and runs in the `release`
+  environment, the only place that holds the updater signing key (`docs/SECURITY_MODEL.md` §4).
 
 ## 2. Docker (development, CI, self-hosting)
 
@@ -119,7 +121,7 @@ Notes:
   `python:3.14-slim` with uv (binary copied from the official uv image) installing locked dependencies
   (`uv sync --frozen --no-dev`) and the built web assets.
 - Non-root user, data in `/data`, `HEALTHCHECK` via `wardlight healthcheck` (no curl), OCI labels,
-  `.dockerignore`. Base images pinned by tag, digests maintained by Renovate.
+  `.dockerignore`. Base images pinned by tag and digest, updated in the milestone dependency pass.
 - CI builds the image on every PR; releases publish `ghcr.io/thales-lobo/wardlight` for amd64 and arm64.
 
 ## 3. Local model lifecycle

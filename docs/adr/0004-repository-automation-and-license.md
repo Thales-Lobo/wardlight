@@ -12,7 +12,8 @@
    updater manifest. Chosen over semantic-release because it needs no Node release toolchain, keeps
    releases reviewable as a PR, and handles multiple version files (`pyproject.toml`,
    `web/package.json`, `desktop/tauri.conf.json`, `desktop/Cargo.toml`) with its generic updaters.
-3. **Dependency updates: Renovate** (GitHub app). It covers uv, pnpm, cargo, Dockerfile and Compose
+3. *(Superseded by [ADR 0009](0009-no-renovate-dependabot-security-updates.md): no Renovate.)*
+   **Dependency updates: Renovate** (GitHub app). It covers uv, pnpm, cargo, Dockerfile and Compose
    digests, GitHub Actions SHAs and pre-commit revs in one tool, with grouping. Dependabot alerts stay
    on for vulnerability notices.
 4. **CI gate:** one workflow with jobs per area (backend, frontend, docs, Docker, desktop) and a final
