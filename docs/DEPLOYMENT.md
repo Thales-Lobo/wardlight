@@ -38,6 +38,18 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   the maintainer's password manager. The public key is in `desktop/tauri.conf.json`.
 - Code signing: none for now. Free signing for open-source projects (e.g. SignPath Foundation) will be
   evaluated; the maintainer approves before any application is made.
+- Build steps (CI uses `.github/actions/desktop-build`; locally on Windows the same commands work):
+  1. `uv sync --group desktop` then `uv run poe sidecar` → `build/sidecar/wardlight-server/`;
+  2. `uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve`;
+  3. `pnpm -C web build` → `web/dist/` (the shell bundles it; there is no `beforeBuildCommand`);
+  4. `TAURI_APP_PATH=desktop web/node_modules/.bin/tauri build` → NSIS installer in
+     `desktop/target/release/bundle/nsis/`. PR builds pass
+     `--config '{"bundle":{"createUpdaterArtifacts":false}}'` (no signing key needed).
+- Development of the shell: run `pnpm -C web dev`, then on Windows
+  `WARDLIGHT_SIDECAR="uv run --project <repo> wardlight" TAURI_APP_PATH=desktop web/node_modules/.bin/tauri dev`
+  (`WARDLIGHT_SIDECAR` replaces the bundled sidecar with a development command).
+- Every CI run uploads the unsigned installer as the `wardlight-windows-installer` artifact (14 days).
+  Releases attach the signed installer, its `.sig` and `.sha256`, and `latest.json`.
 
 ## 2. Docker (development, CI, self-hosting)
 

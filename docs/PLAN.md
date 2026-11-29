@@ -1,6 +1,7 @@
 # Plan and status
 
-Updated 2026-11-29 · M0 done · current milestone: **M1 Data**.
+Updated 2026-11-29 · M0 done · current milestone: **M1 Data**, paused for the work queue below
+(#8 merging, then the security review).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +12,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | next | #8 · #9 · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
+| M1 Data | in progress | #8 (PR #32, CI green) · #9 (uncommitted, see below) · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -49,6 +50,78 @@ release age is kept (Renovate waits 3 days); frontend tests live in `web/tests/`
 
 Done when a real game is recorded and plays back in replay mode, in Docker and in the desktop build.
 
+## Work queue (maintainer order, 2026-11-29)
+
+Work top to bottom; tick items here as they land so a new session can resume.
+
+1. **Finish #8** (PR #32): final body, ready, squash merge; follow-up issues for tray status and Pause
+   (need #15), the autostart and "show on champion select" settings (need a Settings UI) and tray
+   i18n (M7). When #9 lands, add Alembic's `migrations/` to the PyInstaller spec `datas` and make the
+   smoke test hit an endpoint that touches the database.
+2. **Security and credentials review**, before continuing M1. Findings become issues labelled by
+   severity; high ones are fixed first. Scope:
+   - `docs/SECURITY_MODEL.md`: assets, trust boundaries (game APIs, LCU, Riot API, LLM providers,
+     local API, desktop shell), threats and mitigations.
+   - Secrets end to end (Credential Manager in the desktop app; env or secrets file in Docker; never
+     logged, with a redaction test; never returned by the API; never sent to an LLM);
+     full-history gitleaks scan.
+   - Local API: Host, Origin, token, CORS, SSE, rate limits, with bypass-attempt tests.
+   - LLM: every external string is untrusted data, delimited in prompts; prompt-injection defenses;
+     model output never triggers actions; every output validated.
+   - Desktop: strict CSP, minimal Tauri capabilities, no remote content in the webview, updater key
+     only in GitHub secrets with a passphrase, documented key-rotation procedure.
+   - Docker: non-root, read-only root filesystem where possible, `cap_drop: ALL`,
+     `no-new-privileges`.
+   - Supply chain and CI: CodeQL (Python, TypeScript, Actions), OpenSSF Scorecard, zizmor,
+     SHA-pinned actions with least privilege, Dependabot security alerts and security updates,
+     SBOM for releases. **Renovate is removed** (R1, ADR).
+   - Apply the repository settings from items 2–3 first, then tighten `.claude/settings.json`
+     (block `gh api` calls that delete or change repository settings, force pushes in any form
+     including `+refspec`, other ways to read `.env`). After that, **ask the maintainer before any
+     further settings change**.
+3. **Solo project**: Wardlight is public and open source but personal: no outside contributors, no
+   community. Short `CONTRIBUTING.md` (external issues and PRs not accepted, forks welcome, security
+   reports through private vulnerability reporting); delete `CODE_OF_CONDUCT.md` and community
+   wording; keep issue and PR templates as planning tools; turn off wiki, projects, discussions;
+   limit interactions to collaborators if GitHub allows it. The branch → PR → CI → squash flow stays.
+4. **Documentation polish** (now, then refreshed at the end of every milestone): README as a product
+   page (pitch, badges, hero image, highlights, "how it works" diagram, install, FAQ, legal); Mermaid
+   diagrams in the docs they explain (system context, hexagonal layers, game lifecycle state machine,
+   sequences champ select → plan, live tick → live read, game end → review, desktop components,
+   deployment modes), rendered in CI; review every doc for clarity, consistency and duplication;
+   `CLAUDE.md` under 150 lines. Screenshots: a Playwright task against the replay fixture at wide,
+   medium and compact sizes (optimized, alt text, no personal data, `docs/assets/`) is **deferred
+   until screens have real content**; until then the hero image is the mockup, labelled as a concept.
+5. **Pre-game loadout** (runes, summoner spells, skill order, each with situational alternatives and
+   a one-line reason; grounded in match-v5 aggregates and the player's history; names and icons from
+   Data Dragon; display only, never imported into the client): write it into SPEC (M4, benchmarks
+   format in M2/M6), RIOT_POLICY and the M2/M4/M6 issues now; build it in those milestones.
+6. **Continue M1** as planned (below).
+
+## M1 work in progress
+
+### #9 Storage: uncommitted work in a local worktree
+
+- Location: `.worktrees/storage` (git worktree on local branch `feat/storage`, based on `main`
+  `2ff28ab`; nothing committed or pushed; `.worktrees/` is excluded in `.git/info/exclude`).
+- Written: `domain/riot.py` (Platform, Region, match/account routing, RiotId), `domain/accounts.py`,
+  `NotFoundError`/`ConflictError` in `domain/errors.py`, `application/ports/storage.py`,
+  `adapters/outbound/storage/` (`tables.py`, `database.py` with WAL + sync Alembic migrations run in a
+  thread, `migrations/env.py` + `versions/0001_initial.py`, `repositories.py`, `raw_store.py`),
+  bootstrap wiring (`Storage`, API lifespan runs migrations), `create_api(lifespan=...)`, new deps
+  (sqlmodel, alembic, aiosqlite, sqlalchemy[asyncio]), tests `tests/integration/test_storage.py` and
+  `tests/unit/domain/test_riot.py`.
+- State: ruff, mypy and import-linter pass; 86 of 87 tests pass. **Failing:**
+  `test_migrations_match_the_models`: `compare_metadata` reports a `modify_nullable` difference
+  between `0001_initial.py` and the SQLModel tables. Align the column nullability (check
+  `settings.value`, which is nullable in the migration, and the other columns), then update
+  ARCHITECTURE §11 and DEPENDENCIES, and open the PR.
+
+### Other local, uncommitted state (all gitignored)
+
+- `.secrets/updater.key` and `.secrets/updater.password`: the updater signing key (R8).
+- `build/`: local PyInstaller build of the sidecar. `.lol-not-configured/`: empty Compose mount point.
+
 ## M2 Post-game
 
 1. #19 Match import.
@@ -63,13 +136,14 @@ Batched; the agent keeps working on everything that does not depend on them.
 
 | # | Request | Needed for | Status |
 |---|---|---|---|
-| R1 | Install the Renovate app on the repository: <https://github.com/apps/renovate> → Install → *Only select repositories* → `wardlight` | #7 | open |
-| R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | open |
+| R1 | ~~Install the Renovate app~~ | #7 | **closed**: no Renovate; pinned versions, Dependabot security updates only, one dependency update pass (one PR) at the end of each milestone |
+| R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | **done** |
 | R3 | Paste the Riot development key into `.env` (`WARDLIGHT_RIOT_API_KEY`) when the agent asks | #12, #19, #23 | later |
 | R4 | Play a match with the recorder on, in mode B and with the desktop build | M1 done criteria, #23 | later |
-| R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | later |
-| R6 | Decide how to register Wardlight with Riot before a public release ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | open |
-| R7 | Approve (or not) applying for free code signing (e.g. SignPath Foundation) | M7 | open |
+| R5 | Install a CI build of the desktop app on Windows (artifact `wardlight-windows-installer` of the latest `CI` run on PR #32 or `main`) and report what you see: SmartScreen, window, tray, close-to-tray, second launch, Open logs folder, uninstall keeping data | #8 | open |
+| R6 | Register Wardlight with Riot ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | **in progress**: personal API key applied for on 2026-11-29 (product "Wardlight", maintainer's own instance only); development key until approved |
+| R7 | Free code signing for open source (e.g. SignPath Foundation), nothing paid | M7 | **approved**: agent checks eligibility, drafts the application, lists what to submit |
+| R8 | Upload the updater signing key (generated in `.secrets/`, never printed) and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) | first release (end of M1) | open |
 
 ## Decisions
 
@@ -81,4 +155,4 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-Start M1 with #8 (desktop walking skeleton), then #9 storage, #10 secrets, #15 event bus.
+Follow the work queue above; M1 resumes with #9 after items 1–5.

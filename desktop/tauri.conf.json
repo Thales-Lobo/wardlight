@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Wardlight",
+  "version": "../web/package.json",
+  "identifier": "io.github.thales-lobo.wardlight",
+  "build": {
+    "frontendDist": "../web/dist",
+    "devUrl": "http://127.0.0.1:5173"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "'self' ipc: http://ipc.localhost http://127.0.0.1:*",
+        "img-src": "'self' data: https://ddragon.leagueoflegends.com",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "The Wardlight Authors",
+    "copyright": "Copyright 2026 The Wardlight Authors. Apache-2.0.",
+    "category": "Game",
+    "shortDescription": "Self-hosted AI coach for League of Legends",
+    "longDescription": "Game plans, live options and post-game reviews from official Riot data. Wardlight isn't endorsed by Riot Games.",
+    "licenseFile": "../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../build/sidecar/wardlight-server/": "sidecar/"
+    },
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBMDIwRDRBRUU5QzYyRDUKUldUVllwenVTZzBDYW1tSnppbWNYS3JoeGZ5NHM5UkYvS1JEbEJub2Y3Yy9hM1kwRXNOUWM1VFUK",
+      "endpoints": [
+        "https://github.com/Thales-Lobo/wardlight/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ Actions, pre-commit).
 | uv | 0.13.10 | Docker: copy the binary from `ghcr.io/astral-sh/uv:0.13.10` |
 | Node.js | 26 LTS (26.13.1) | Build-time only. Docker `node:26.13.1-trixie-slim` |
 | pnpm | 12.23.0 | Corepack is not bundled since Node 25. Standalone install or `npm i -g pnpm@12`; `packageManager` pinned in `package.json`. `pnpm env` is deprecated in pnpm 12 (use `pnpm runtime`) |
-| Rust | 1.100.1 stable | Pinned in `desktop/rust-toolchain.toml`; rustup with `clippy`, `rustfmt` |
+| Rust | 1.100.1 stable | Pinned in `desktop/rust-toolchain.toml` (edition 2024); rustup with `clippy`, `rustfmt` |
 | Docker Engine / Desktop | current | Compose **2.24+** required (optional `env_file`, `!reset`, `depends_on.required`); Compose v5 is current (5.2.0 checked) |
 | Ollama | 0.40.19 | Image `ollama/ollama:0.40.19` (amd64, arm64) and `0.40.19-rocm`; Ollama for Windows on desktop |
 | gitleaks | 8.30.1 | pre-commit hook and CI |
@@ -147,7 +147,9 @@ weekly review and Data Dragon refresh).
 | tauri-plugin-process | 2.4.0 | Restart after update |
 | tauri-plugin-log | 2.10.2 | Shell logs into the logs folder |
 | serde, serde_json | 1.0.229, 1.0.154 | Config and IPC |
-| rand | 0.10.4 | Per-launch API token |
+| getrandom | 0.4.3 | Per-launch API token (OS randomness) |
+| tokio | 1.54.1 | `watch` channel and timeouts for the sidecar handshake (`sync`, `time`) |
+| log | 0.4.35 | Logging facade for `tauri-plugin-log` |
 
 The sidecar is spawned with `std::process::Command` (one-folder build as a bundle resource), so
 `tauri-plugin-shell` is not needed.
@@ -172,6 +174,7 @@ Pinned to full commit SHAs with the version in a comment (checked 2026-11-29); R
 | tauri-apps/tauri-action | action-v1.0.0 | `1deb371b0cd8bd54025b384f1cd735e725c4060f` |
 | lycheeverse/lychee-action | v2.9.0 | `e7477775783ea5526144ba13e8db5eec57747ce8` |
 | DavidAnson/markdownlint-cli2-action | v25.1.0 | `3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7` |
+| actions/setup-python | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
 | actions/upload-artifact | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | actions/download-artifact | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | gitleaks/gitleaks-action | v3.0.0 | `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` |

@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions of the main window. App commands (backend_info, open_logs_folder) are allowed by default.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "autostart:default",
+    "notification:default",
+    "opener:default",
+    "process:allow-restart",
+    "updater:default",
+    "window-state:default"
+  ]
+}

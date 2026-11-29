@@ -1,0 +1,65 @@
+name: Build the Windows desktop app
+description: >-
+  Sidecar (PyInstaller one-folder) + packaging smoke test + web build + Rust checks + Tauri NSIS
+  installer. Shared by CI and the release workflow. Runs on windows-latest with bash.
+
+inputs:
+  updater-artifacts:
+    description: "Sign the installer and produce updater artifacts (needs TAURI_SIGNING_* env)."
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version-file: .python-version
+    - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      with:
+        enable-cache: true
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: web/package.json
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: web/.node-version
+        cache: pnpm
+        cache-dependency-path: web/pnpm-lock.yaml
+    - name: Rust toolchain (desktop/rust-toolchain.toml)
+      shell: bash
+      working-directory: desktop
+      run: rustup toolchain install
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: desktop
+    - name: Build the sidecar (PyInstaller one-folder)
+      shell: bash
+      env:
+        UV_PYTHON_PREFERENCE: only-system # build against the python.org interpreter
+      run: |
+        uv sync --frozen --group desktop
+        uv run poe sidecar
+    - name: Packaging smoke test (sidecar starts, health answers with the token)
+      shell: bash
+      env:
+        UV_PYTHON_PREFERENCE: only-system
+      run: uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve
+    - name: Build the web app
+      shell: bash
+      run: |
+        pnpm -C web install --frozen-lockfile
+        pnpm -C web build
+    - name: Rust format, clippy, tests
+      shell: bash
+      working-directory: desktop
+      run: |
+        cargo fmt --check
+        cargo clippy --all-targets --locked -- -D warnings
+        cargo test --locked
+    - name: Build the installer
+      shell: bash
+      env:
+        TAURI_APP_PATH: desktop
+        UPDATER: ${{ inputs.updater-artifacts }}
+      run: |
+        web/node_modules/.bin/tauri build --config "{\"bundle\":{\"createUpdaterArtifacts\":${UPDATER}}}"

@@ -11,6 +11,7 @@ config:
   MD033: false # inline HTML (badges, <details>)
   MD036: false # emphasis used as a label
   MD060: false # table column alignment style
+gitignore: true # never lint build outputs, dependencies or local data
 globs:
   - "**/*.md"
 ignores:
