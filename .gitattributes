@@ -1,0 +1,21 @@
+# Same line endings on Windows, WSL, Linux and macOS checkouts.
+* text=auto eol=lf
+
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.gz binary
+*.woff2 binary
+*.zip binary
+
+# Generated files: collapse in diffs.
+uv.lock linguist-generated=true -diff
+pnpm-lock.yaml linguist-generated=true -diff
+desktop/Cargo.lock linguist-generated=true -diff
+web/src/shared/api/schema.d.ts linguist-generated=true

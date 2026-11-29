@@ -1,0 +1,28 @@
+# gitleaks configuration: the default rule set plus Riot-specific rules.
+# Runs in pre-commit and in CI. Docs: https://github.com/gitleaks/gitleaks
+
+title = "Wardlight secret scanning"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "riot-api-key"
+description = "Riot Games API key (development, personal or production)"
+regex = '''(?i)\bRGAPI-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b'''
+keywords = ["rgapi"]
+tags = ["riot", "api-key"]
+
+[[rules]]
+id = "anthropic-api-key"
+description = "Anthropic API key"
+regex = '''\bsk-ant-[a-z0-9]{2,10}-[A-Za-z0-9_\-]{40,}'''
+keywords = ["sk-ant-"]
+tags = ["anthropic", "api-key"]
+
+[[allowlists]]
+description = "Documented placeholders that are not real keys"
+regexTarget = "match"
+regexes = [
+  '''(?i)RGAPI-0{8}-0{4}-0{4}-0{4}-0{12}''',
+]
