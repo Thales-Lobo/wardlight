@@ -1,7 +1,7 @@
 # ADR 0001: Initial decisions
 
 - Date: 2026-11-29
-- Status: accepted
+- Status: accepted; decision 3 (Docker as the default runtime) superseded by ADR 0002
 
 ## Context
 Wardlight is an open-source, self-hosted coaching app that any League of Legends player can run. The game

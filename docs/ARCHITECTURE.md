@@ -1,0 +1,280 @@
+# Architecture
+
+How Wardlight is built. Product behavior lives in [`SPEC.md`](SPEC.md); tests and quality gates in
+[`TESTING.md`](TESTING.md); runtime and packaging in [`DEPLOYMENT.md`](DEPLOYMENT.md). Keep this file
+current: a PR that changes structure, ports, data formats or the schema updates it.
+
+## 1. Big picture
+
+```text
+            ┌──────────────── Desktop shell (Tauri 2, Rust, thin) ────────────────┐
+            │ window · tray · single instance · autostart · updater · sidecar mgmt │
+            └───────────────┬──────────────────────────────────┬───────────────────┘
+                            │ starts, passes token on stdin     │ webview (bundled React UI)
+                            ▼                                   ▼
+ ┌──────────────────────────── Python backend (sidecar / Docker / native) ────────────────────────────┐
+ │ adapters/inbound   FastAPI routes · SSE · CLI (typer)                                               │
+ │        │                                                                                            │
+ │ application        use cases · LLMRouter · game watcher · event bus · ports (typing.Protocol)       │
+ │        │                                                                                            │
+ │ domain             entities · value objects · metrics · rules · guardrails · lifecycle (pure)       │
+ │        ▲                                                                                            │
+ │ adapters/outbound  Live Client · LCU · Riot API · Data Dragon · Ollama · Anthropic · OpenAI-compat  │
+ │                    SQLite repositories · secret stores · recordings · system metrics                │
+ └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+One Python process (FastAPI + asyncio background tasks) does all the work. The same backend runs in
+three hosts: as the desktop app's sidecar (primary for users), in Docker (development, CI end-to-end,
+self-hosting) and natively (`uv run wardlight serve`, development). The React UI is identical in all of
+them; only how it finds the API differs (section 7).
+
+## 2. Layers and dependency rule
+
+Ports and adapters (hexagonal). Dependencies point inward only:
+`adapters → application → domain`. `bootstrap.py` is the only module that knows every concrete class.
+
+| Layer | Package | May import | Must not import |
+|---|---|---|---|
+| Domain | `wardlight.domain` | stdlib only | anything else (no pydantic, httpx, fastapi, sqlmodel, structlog) |
+| Application | `wardlight.application` | domain, pydantic (DTOs and LLM output schemas) | adapters, fastapi, httpx, sqlmodel, typer, anthropic, keyring |
+| Outbound adapters | `wardlight.adapters.outbound` | application ports, domain, I/O libraries | inbound adapters |
+| Inbound adapters | `wardlight.adapters.inbound` | application, domain, fastapi, typer | outbound adapters |
+| Composition root | `wardlight.bootstrap` | everything | — |
+| Configuration | `wardlight.config` | pydantic-settings | other wardlight packages |
+
+Enforced in CI by import-linter contracts in `pyproject.toml` (layers, forbidden third-party imports in
+`domain` and `application`, independence of inbound and outbound adapters).
+
+### Domain (`domain/`)
+Pure functions and immutable `@dataclass(frozen=True, slots=True)` types: identifiers (`Platform`,
+`Region`, `RiotId`, `MatchId`), lifecycle (`GamePhase` and the transition function), match and timeline
+models, metrics, benchmark math, focus-point rules, guardrails, pricing math, and domain errors.
+No I/O, no clocks (time is passed in), no randomness.
+
+### Application (`application/`)
+- `ports/`: `typing.Protocol` interfaces the use cases depend on: `LiveClientPort`, `LcuPort`,
+  `RiotApiPort`, `CatalogPort` (Data Dragon), `LlmProviderPort`, repositories (`MatchRepository`,
+  `LlmCallRepository`, ...), `SecretStorePort`, `ClockPort`, `RecordingSinkPort`, `SystemProbePort`.
+- `events.py` and `bus.py`: the typed in-process event bus (section 5).
+- Use cases (one module each): watch the game, record, replay, run the doctor, import matches, compute
+  the post-game report, build the game plan, live read, weekly review, manage local models.
+- `llm/`: `LLMRouter`, prompt assembly, output schemas, validation and fallback (section 6).
+
+### Adapters (`adapters/`)
+- `inbound/api/`: FastAPI app factory, routers per feature, SSE stream, auth middleware, static files.
+  Routes translate HTTP to use-case calls; no business logic.
+- `inbound/cli/`: typer app (`serve`, `doctor`, `setup`, `record`, `replay`, `models`, `benchmarks`,
+  `eval`, `healthcheck`, `openapi`). Development and CI only: every user-facing feature is in the UI.
+- `outbound/`: one subpackage per external system. Each adapter translates external payloads into
+  domain types and external failures into domain errors (section 8).
+
+### Composition root (`bootstrap.py`)
+`build_app(settings) -> App` constructs every adapter and use case with constructor injection and
+returns the object graph the inbound adapters use. No service locators, no global singletons, no
+module-level state. Tests build the same graph with fakes.
+
+### Configuration (`config.py`)
+One typed `Settings` object (pydantic-settings, prefix `WARDLIGHT_`). Read once at startup by the
+entry point and passed to `build_app`. Nothing else reads environment variables. Secrets are not
+settings: they come from the secret store (section 9). Every variable is documented in `.env.example`.
+
+## 3. Source layout
+
+```text
+src/wardlight/
+  domain/           pure model, metrics, rules, guardrails, lifecycle, routing, pricing, errors
+  application/      ports/, events.py, bus.py, llm/, one module per use case
+  adapters/
+    inbound/        api/ (FastAPI, SSE, auth), cli/ (typer)
+    outbound/       live_client/, lcu/, riot_api/, ddragon/, llm/ (ollama, anthropic, openai_compat),
+                    storage/ (SQLModel models, repositories, alembic/), secrets/, recording/, system/
+  prompts/          one versioned prompt file per feature
+  bootstrap.py      composition root
+  config.py         Settings
+  __main__.py       `python -m wardlight`
+web/                React UI (section 7)
+desktop/            Tauri shell (section 10)
+packaging/          PyInstaller spec and sidecar build scripts
+certs/              riotgames.pem (Riot root CA) + SOURCE.md
+config/             non-secret defaults (local-models.yaml)
+data/benchmarks/    bundled benchmark datasets
+tests/              unit/, contract/, integration/, e2e/, fixtures/
+```
+
+## 4. Game lifecycle
+
+State machine `IDLE → CHAMP_SELECT → LOADING → IN_GAME → POST_GAME → IDLE`, implemented as a pure
+function `next_phase(current, observation) -> GamePhase` in `domain/lifecycle.py`. The `GameWatcher`
+use case polls the sources, builds an `Observation` and publishes events on change.
+
+| LCU gameflow phase | Live Client | Phase |
+|---|---|---|
+| `None`, `Lobby`, `Matchmaking`, `ReadyCheck` | down | `IDLE` (or stays `POST_GAME` until a new lobby or a timeout) |
+| `ChampSelect` | down | `CHAMP_SELECT` |
+| `GameStart`, `InProgress`, `Reconnect` | down or `gameTime == 0` | `LOADING` |
+| any | answering, `gameTime > 0` | `IN_GAME` |
+| `WaitingForStats`, `PreEndOfGame`, `EndOfGame` | down | `POST_GAME` |
+
+The LCU is the primary source; when it is unavailable, Live Client availability alone drives
+`IDLE ↔ IN_GAME → POST_GAME`.
+
+## 5. Event bus
+
+Typed, in-process, asyncio. Events are frozen dataclasses in `application/events.py`:
+`PhaseChanged`, `ChampSelectUpdated`, `GameStarted`, `LiveTick` (one snapshot per poll), `LiveEvent`
+(kills, objectives, items), `GameEnded`, `MatchAvailable`, `SecretStatusChanged`, `BudgetExceeded`.
+
+- `bus.subscribe(EventType, handler)` registers an async handler; `bus.publish(event)` fans out.
+- Each subscriber has its own bounded queue and task, so a slow subscriber never blocks the watcher.
+  When a `LiveTick` queue is full the oldest tick is dropped (ticks are snapshots); other events never drop.
+- Handler errors are logged with context and never propagate to the publisher.
+- Pre-game, live, post-game, recorder, SSE and the desktop tray status are all subscribers; they never
+  call each other.
+
+## 6. LLM
+
+`LLMRouter.run(feature, context) -> ValidatedResult[T]` is the only way to call a model:
+1. resolve provider and model from the per-feature setting; apply the monthly budget (over budget →
+   local provider and a `BudgetExceeded` event the UI shows);
+2. render the versioned prompt for the feature with a context built by code (profile, Data Dragon
+   allow-lists, numeric game state);
+3. call the provider through `LlmProviderPort` (Ollama `/api/chat` with a JSON schema; Anthropic
+   Messages API with structured output and prompt caching; OpenAI-compatible `/v1/chat/completions`);
+4. validate: Pydantic schema, IDs inside the allow-lists, guardrails (`domain/guardrails.py`), grounding
+   (every number in the output exists in the input); on failure retry once, then return the
+   deterministic fallback;
+5. record one `llm_calls` row per attempt with the real `usage` tokens (incl. cache), USD cost from
+   the price table, latency, prompt version and match id.
+
+Providers never see secrets other than their own API key, and the context builder never includes
+secrets or hidden-player data.
+
+## 7. Frontend (`web/`)
+
+```text
+web/src/
+  app/              shell: providers, router, layout (top bar, tabs, footer), keyboard shortcuts
+  features/
+    game/ postgame/ progress/ costs/ settings/ system/
+  shared/
+    ui/             Card (empty/loading/error), MetricTile, StateChip, OptionCard, ...
+    api/            schema.d.ts (generated), client.ts (openapi-fetch + auth), sse.ts, query keys
+    i18n/           i18next setup; strings live in web/locales/<lang>/*.json
+    lib/            formatting (numbers, time, currency), small pure helpers
+```
+
+- Feature folders depend on `shared/` only; `shared/` depends on nothing in `features/`; features do
+  not import each other; `app/` composes features. Enforced by `eslint-plugin-boundaries`.
+- Types come from FastAPI's OpenAPI schema (`uv run poe openapi` → `openapi-typescript`), and calls go
+  through `openapi-fetch`. zod validates the few payloads that do not come from our API (SSE event
+  data, `localStorage`). CI fails if the generated schema is stale.
+- Server state lives in TanStack Query; components render state, they do not compute coaching logic.
+- API discovery: in the desktop app the UI asks the shell (`invoke("backend_info")`) for the API base
+  URL and token; in a browser it uses its own origin with no token (or the LAN token the user entered).
+- SSE: `GET /api/events` consumed with `fetch` streaming (so the `Authorization` header works).
+
+## 8. Errors, timeouts and retries
+
+- Domain errors live in `domain/errors.py`: `SourceUnavailable`, `AuthError` (Riot 401/403),
+  `RateLimited(retry_after)`, `NotFound`, `InvalidPayload`, `BudgetExceeded`, `ValidationFailed`.
+- Every outbound adapter sets explicit timeouts on its `httpx.AsyncClient`, retries transient
+  failures with exponential backoff and jitter (tenacity), and translates `httpx` and status errors
+  into domain errors. No bare `except`; no adapter lets a third-party exception escape.
+- The Riot API adapter has a rate-limited queue per routing value that honors `X-App-Rate-Limit`,
+  `X-Method-Rate-Limit` and `Retry-After`.
+- Background tasks catch, log and continue; the UI shows each card's own error state.
+
+## 9. Security model
+
+- **Binding:** the backend listens on `127.0.0.1` only. LAN access is opt-in and always requires a token.
+- **Desktop:** the shell starts the sidecar with `--port 0 --token-stdin`; the sidecar reads a 256-bit
+  per-launch token from stdin, binds a free port and prints `WARDLIGHT_READY {"port": N}`. Only the
+  webview receives the token (through a Tauri command). Every `/api` request must carry
+  `Authorization: Bearer <token>`; CORS allows only the Tauri origins.
+- **Browser/Docker:** `Host` header allow-list (blocks DNS rebinding), `Origin` check on state-changing
+  requests, no CORS; optional token for LAN mode.
+- **Secrets:** `SecretStorePort` with backends: Windows Credential Manager through keyring (desktop),
+  `0600` JSON file in the data dir (Docker), environment variables and Docker secrets (read-only,
+  highest precedence). The API exposes only `{name, configured, masked}`. structlog has a redaction
+  processor for known secret names and `RGAPI-`/`sk-ant-` patterns.
+- **TLS to the game:** Live Client and LCU use certificates signed by Riot's "LoL Game Engineering
+  Certificate Authority" (`certs/riotgames.pem`). Chain verification is always on; the host-name check
+  is relaxed only where the certificate cannot match (LCU certificate CN is `rclient`; Live Client
+  reached through a host name other than `127.0.0.1`). Verification is never disabled globally.
+
+## 10. Desktop shell (`desktop/`)
+
+Tauri 2 (Rust). Thin by design: it starts and supervises the sidecar, owns the window and tray, and
+relays OS features (autostart, notifications, updater, "open logs folder"). No business logic, no
+game data. Details of window and tray behavior are in [`DESIGN.md`](DESIGN.md); packaging in
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+- The sidecar is the PyInstaller **one-folder** build of the backend, shipped as a bundle resource and
+  spawned with `CREATE_NO_WINDOW`; its data dir is the app's local data dir
+  (`%LOCALAPPDATA%\io.github.thales-lobo.wardlight`), so the uninstaller's "delete app data" option
+  covers it.
+- The shell restarts the sidecar on crash (with backoff) and stops it on Quit.
+- Tray status comes from the backend's `PhaseChanged` events over SSE.
+
+## 11. Persistence
+
+SQLite (one file in the data dir) through SQLModel, migrations with Alembic (`render_as_batch=True`),
+applied automatically at startup. Raw Riot responses are stored as gzip JSON files under
+`<data>/raw/{match_id}/` and referenced by path. Tables are added in the milestone that needs them:
+
+| Table | Columns (main) | Milestone |
+|---|---|---|
+| `accounts` | id, game_name, tag_line, platform, puuid, active, created_at | M1 |
+| `settings` | key, value (JSON), updated_at | M1 |
+| `recordings` | id, file_name, created_at, duration_s, game_version, anonymized, size_bytes | M1 |
+| `matches` | match_id, account_id, platform, queue_id, game_version, started_at, duration_s, champion_id, team_position, win, raw_match_path, raw_timeline_path, imported_at | M2 |
+| `match_metrics` | match_id, metric, minute (nullable), value | M2 |
+| `deaths` | id, match_id, timestamp_ms, x, y, alone, under_enemy_tower, killer_champion_id, assists, team_lost (JSON) | M2 |
+| `pricing` | id, provider, model, tier, input/output/cache_read/cache_write USD per MTok, effective_from | M3 |
+| `llm_calls` | id, ts, feature, provider, model, prompt_version, input/output/cache_read/cache_write tokens, cost_usd, latency_ms, ok, error, match_id | M3 |
+| `postgame_reports` | match_id, prompt_version, model, payload (JSON), created_at | M3 |
+| `pregame_plans` | id, match_key, champion_id, opponent_id, payload (JSON), created_at | M4 |
+| `live_reads` | id, match_key, game_time_s, trigger, payload (JSON), created_at | M5 |
+| `sessions` | id, day, games, wins, losses, limits (JSON) | M6 |
+| `profile_versions` | id, account_id, created_at, payload (JSON) | M6 |
+
+## 12. Recording format (v1)
+
+A recording is a gzip-compressed JSON Lines file (`.jsonl.gz`) in `<data>/recordings/`.
+
+```jsonc
+{"type":"header","format":"wardlight.recording","version":1,"created_at":"2026-11-29T21:00:00Z",
+ "app_version":"0.1.0","game_version":"16.23.1","anonymized":false,"poll_interval_s":1.0}
+{"type":"sample","t":0.0,"source":"lcu","endpoint":"gameflow-phase","status":200,"data":"ChampSelect"}
+{"type":"sample","t":3.1,"source":"lcu","endpoint":"champ-select-session","status":200,"data":{...}}
+{"type":"sample","t":95.0,"source":"live_client","endpoint":"allgamedata","status":200,"data":{...}}
+{"type":"sample","t":96.0,"source":"live_client","endpoint":"allgamedata","status":null,"error":"unreachable"}
+{"type":"footer","t":2051.4,"samples":1987}
+```
+
+- `t` is seconds since the recording started (monotonic clock).
+- Live Client: `allgamedata` every poll (it already contains the event list). LCU: gameflow phase and
+  champion select session, written only when they change.
+- Replay builds `ReplayLiveClient` and `ReplayLcu` adapters that implement the same ports and answer
+  with the latest sample at or before the replay clock (`1x`, `10x`, or `instant`, which advances
+  sample by sample). Everything above the ports cannot tell replay from a real game.
+- The anonymizer replaces every player identity (Riot ID, game name, tag line, summoner name, PUUID,
+  summoner and obfuscated IDs) with stable placeholders (`Player 1`…`Player 10`, team-ordered), also
+  inside event fields that reference names, and sets `anonymized: true`. Fixtures in `tests/fixtures/`
+  must be anonymized; a test enforces it.
+- Version bumps are additive where possible; readers reject unknown major versions with a clear error.
+
+## 13. Benchmarks format (v1)
+
+```jsonc
+{"format":"wardlight.benchmarks","version":1,"patch":"16.23","tier":"EMERALD","source":"builder",
+ "generated_at":"2026-11-29T00:00:00Z","sample_matches":2000,
+ "entries":[{"champion_id":7,"role":"MIDDLE","games":120,
+             "metrics":{"cs":{"10":78.2,"15":121.0},"kp":{"10":0.35,"15":0.42}},
+             "win_rate_by_length":{"0-25":0.52,"25-35":0.50,"35+":0.47}}]}
+```
+
+`patch` is the Data Dragon `major.minor` (Data Dragon `16.23.x` is in-game patch 26.23). Lookups fall
+back champion+role+tier → champion+role (any tier) → personal baseline; a generic role-only target is
+used only when nothing else exists, and the UI says which baseline it used.

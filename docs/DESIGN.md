@@ -5,6 +5,7 @@ compact mode, `1`–`5` for tabs). It sets the direction, not pixel-perfect outp
 colors and components.
 
 ## Context of use
+- Wardlight is a desktop window (Tauri) or a browser tab (Docker mode); the UI is the same.
 - The player decides where the window lives: a second monitor, a corner of the main screen, or minimized
   and opened between games. Nothing assumes a specific monitor setup.
 - They look for 1–2 seconds between actions. On a 1920×1080 window the whole Game tab fits without scrolling.
@@ -68,7 +69,29 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - **Top bar:** app name, state chip (Idle / Champ select / Loading / In game 18:42 / Post-game), today's
   session chip ("Today 2W 1L · game 3 of 4"), active models, compact-mode toggle.
 - **Tabs:** Game · Post-game · Progress · Models & Costs · Settings. Shortcuts 1–5; `C` toggles compact mode.
+- **System page** (route `/system`, not a tab): reached from the footer, the state chip menu and the
+  tray. Rows of `StatusCheck` (check, result, fix), the live probe, the "renew your Riot key" field when
+  the key is rejected, and runtime metrics.
+- **Settings > Developer:** record, replay (1×/10×/instant), anonymize, evals, benchmark builder, open
+  data folder. Collapsed by default; plain controls, no extra styling.
 - **Footer:** Riot legal boilerplate, version, link to System status.
+
+## Desktop window and tray
+- **Window:** title "Wardlight"; minimum size 360×480 (compact mode fits); size, position and maximized
+  state remembered per monitor; opens where it was last closed. Dark title bar follows the theme.
+- **Close button hides to the tray** (first time only, a one-line hint explains it). Quit is in the tray
+  menu and in Settings.
+- **Single instance:** launching again focuses the existing window.
+- **Tray icon** reflects the state with a small badge, never animated: idle (neutral), champion select
+  (accent), in game (live dot), post-game (check). Tooltip: "Wardlight · In game 18:42".
+- **Tray menu:** Open Wardlight · Pause / Resume (stops polling and LLM calls; the icon shows a pause
+  badge) · Open logs folder · Quit.
+- **Optional (off by default):** start with Windows (starts hidden in the tray); show the window when
+  champion select starts (brings it up without stealing focus from the game).
+- **Notifications:** off by default; when enabled, silent and only for post-game "review ready".
+- **Starting:** while the sidecar boots the window shows a quiet skeleton with "Starting…", never a blank
+  page; if it fails, an error card with "Open logs folder" and "Retry".
+- **Updates:** a small top-bar chip "Update available"; installing asks first and restarts the app.
 
 ## Components
 - `Card` (title, optional action, empty / loading / error states).

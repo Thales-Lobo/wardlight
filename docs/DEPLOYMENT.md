@@ -1,131 +1,121 @@
 # Deployment and runtime modes
 
-Wardlight must run the same way for everyone. Docker Compose is the default; native mode exists for
-development and for setups where containers cannot reach the game.
+Wardlight ships as a **desktop app** for players (ADR 0002). Docker Compose remains for development,
+CI end-to-end tests and advanced self-hosting; native `uv run` is for development. The backend is the
+same in all three; only how it reaches the game, Ollama and the secrets differs.
 
-The tricky part is not Wardlight itself but reaching two things that live on the **gaming machine's
-loopback interface**: the Live Client Data API (`127.0.0.1:2999`) and the League Client API (random port
-announced in the `lockfile`). Every mode below is about how a container gets there.
+The tricky part is reaching what lives on the **gaming machine's loopback interface**: the Live Client
+Data API (`127.0.0.1:2999`), the League Client API (random port announced in the `lockfile`) and, on
+Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `127.0.0.1` only.
 
-## 1. Runtime modes
+## 1. Desktop app (default for players)
 
-| Mode | Live Client URL | LCU lockfile | Status |
-|---|---|---|---|
-| **A. Docker Desktop** (Windows with WSL2 backend, or macOS) | `https://host.docker.internal:2999` | Mount the game folder read-only at `/lol` | Default. Validate with `wardlight doctor` in M1 |
-| **B. Docker Engine inside WSL2**, mirrored networking | `https://127.0.0.1:2999` with `network_mode: host` | Mount `/mnt/c/Riot Games/League of Legends` at `/lol` | Supported. Needs Windows 11 22H2+ and `networkingMode=mirrored` |
-| **C. Native** (`uv run wardlight serve` on the gaming machine) | `https://127.0.0.1:2999` | Read from the install folder | Always works. Recommended fallback |
-| D. Docker Engine inside WSL2, default NAT networking | Not reachable | — | Not supported for live data (post-game still works) |
+- **Install:** download `Wardlight_<version>_x64-setup.exe` from GitHub Releases. Per-user install
+  (no admin rights), Start menu entry. The build is not code-signed yet, so Windows SmartScreen shows
+  "Windows protected your PC": choose *More info → Run anyway*. The README explains this.
+- **Runs natively on Windows**, so it reaches the Live Client, the LCU and Ollama for Windows directly
+  on `127.0.0.1`. The first-run wizard detects the League folder (default paths and
+  `C:\ProgramData\Riot Games\RiotClientInstalls.json`) and Ollama.
+- **Data:** `%LOCALAPPDATA%\io.github.thales-lobo.wardlight\` (database, raw Riot responses, caches,
+  recordings, `logs\`). Secrets are in Windows Credential Manager, not in that folder.
+- **Uninstall** (Settings → Apps, or the Start menu): keeps the data folder unless "delete app data" is
+  ticked.
+- **Updates:** the app checks GitHub Releases for a signed update manifest and asks before installing.
+- **Local AI:** install [Ollama for Windows](https://ollama.com/download) (the wizard can open the
+  installer or run `winget install Ollama.Ollama` with consent). Models are pulled from the UI.
+
+### Building the desktop app
+- Sidecar: PyInstaller **one-folder** build of the backend (`packaging/wardlight-server.spec`), not
+  one-file (fewer antivirus false positives, faster start). Output is bundled as a Tauri resource.
+- Shell: Tauri 2 (`desktop/`), Rust toolchain pinned in `desktop/rust-toolchain.toml`, bundler NSIS with
+  `installMode: currentUser`.
+- CI builds the installer on `windows-latest`, runs the packaging smoke test
+  ([`TESTING.md`](TESTING.md#2-test-pyramid)) and reports the installer size. Releases attach the
+  installer and the updater manifest (`latest.json`) to the GitHub Release.
+- Updater signing: the Tauri updater key pair is generated once; the private key and its password live
+  only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) and
+  the maintainer's password manager. The public key is in `desktop/tauri.conf.json`.
+- Code signing: none for now. Free signing for open-source projects (e.g. SignPath Foundation) will be
+  evaluated; the maintainer approves before any application is made.
+
+## 2. Docker (development, CI, self-hosting)
+
+### 2.1 Runtime modes
+
+| Mode | Live Client URL | LCU lockfile | Ollama | Status (2026-11-29) |
+|---|---|---|---|---|
+| **A. Docker Desktop** (Windows WSL2 backend, or macOS) | `https://host.docker.internal:2999` | mount the game folder read-only at `/lol` | container, or host via `host.docker.internal:11434` | To verify with the doctor's live probe |
+| **B. Docker Engine inside WSL2, mirrored networking** | `https://127.0.0.1:2999` with `network_mode: host` (`compose.hostnet.yaml`) | mount `/mnt/c/Riot Games/League of Legends` at `/lol` | Ollama for Windows at `http://127.0.0.1:11434` | **Verified**: a host-network container reaches the LCU and Ollama for Windows on `127.0.0.1`; a bridge-network container does not (also not via `host.docker.internal`) |
+| **C. Native** (`uv run wardlight serve`) on Windows, or inside WSL with mirrored networking | `https://127.0.0.1:2999` | read from the install folder | `http://127.0.0.1:11434` | Development |
+| D. Docker Engine or native inside WSL2 with default NAT networking | not reachable | lockfile readable, API not reachable | not reachable | **Verified unsupported** for live data and the LCU (post-game still works) |
 
 Notes:
-- Docker's docs describe `host.docker.internal` as the way to reach host services from Docker Desktop.
-  Whether a Windows service bound only to `127.0.0.1` answers through it must be verified on a real
-  machine during M1; the doctor reports the result and suggests mode B or C if it fails.
-- In WSL2 mirrored mode, Microsoft documents that Linux can reach Windows servers through `127.0.0.1`.
-  A container on the host network inherits that. Enable it in `%UserProfile%\.wslconfig`:
+- Mirrored networking needs Windows 11 22H2 or later. Enable it in `%UserProfile%\.wslconfig`, then run
+  `wsl --shutdown` and start the distro again (the doctor and `wardlight setup` can add the setting
+  but never restart WSL):
   ```ini
   [wsl2]
   networkingMode=mirrored
   ```
-  then run `wsl --shutdown` and start the distro again.
-- In default NAT mode, Windows services bound to `127.0.0.1` are not reachable from WSL. Wardlight
-  detects this and explains the options instead of failing silently.
-- TLS: verify the Live Client and LCU certificates against Riot's root certificate. When connecting through
-  a host name other than `127.0.0.1` (mode A), keep chain verification and relax only host-name checking.
+- In mode B the app container shares the WSL network namespace: Compose `ports:` do not apply; the app
+  binds `127.0.0.1:${WARDLIGHT_PORT}` itself and Windows reaches it at the same address. If you also
+  run the Ollama container in mode B, publish it on another port (`127.0.0.1:11435`) to avoid clashing
+  with Ollama for Windows, or disable the `local-llm` profile.
+- Whether a Windows service bound to `127.0.0.1` answers through `host.docker.internal` in Docker
+  Desktop (mode A) is unverified; the doctor's live probe reports it and suggests mode B or C.
+- TLS: Live Client and LCU certificates chain to `certs/riotgames.pem`. With a host name other than
+  `127.0.0.1` (mode A), chain verification stays on and only the host-name check is relaxed. The LCU
+  certificate (CN `rclient`) never matches a host name, so its host-name check is always relaxed.
 
-## 2. Compose layout (target)
+### 2.2 Compose files (repository root)
+- `compose.yaml`: services `app` and `ollama` (the latter in the `local-llm` profile); named volumes
+  `wardlight-data` and `ollama-models`; `app` published on `127.0.0.1:${WARDLIGHT_PORT:-8765}`; health
+  checks; image tags pinned.
+- `compose.gpu.yaml`: gives `ollama` NVIDIA GPUs (NVIDIA Container Toolkit on Docker Engine; built in
+  with Docker Desktop's WSL2 backend).
+- `compose.amd.yaml`: `ollama/ollama:<version>-rocm` with `/dev/kfd` and `/dev/dri`, for **native Linux**
+  with ROCm v7. It does not work inside WSL (see 2.3).
+- `compose.hostnet.yaml`: mode B (`network_mode: host` for `app`).
+- `.env.example`: every variable documented, including `COMPOSE_FILE` and `COMPOSE_PROFILES`, so users
+  pick overrides by editing one file. `wardlight setup` writes `.env` for you.
 
-Files at the repository root:
-- `compose.yaml`: services `app` and `ollama` (the latter in the `local-llm` profile).
-- `compose.gpu.yaml`: override that gives `ollama` access to NVIDIA GPUs.
-- `compose.hostnet.yaml`: override for mode B (`network_mode: host` for `app`).
-- `.env.example`: every variable documented; `COMPOSE_PROFILES=local-llm` and `COMPOSE_FILE` set there
-  so users enable GPU or host networking by editing one file.
+### 2.3 GPU for local models
+- **NVIDIA:** `compose.gpu.yaml`. Docker Desktop on Windows exposes NVIDIA GPUs through WSL2; Docker
+  Engine needs the NVIDIA Container Toolkit.
+- **AMD on Linux:** `compose.amd.yaml` (ROCm v7 driver on the host; Ollama's docs list the RX 9000 series
+  as supported on Linux).
+- **AMD on Windows / WSL:** WSL exposes GPUs only through `/dev/dxg` (no `/dev/kfd` or `/dev/dri`), so
+  containers in WSL cannot use an AMD GPU. Use **Ollama for Windows** and point Wardlight at
+  `http://127.0.0.1:11434` (mode B or C, or the desktop app). Verified on 2026-11-29: Ollama 0.40.19
+  for Windows used an RX 9070 XT (gfx1201, 16 GB) through ROCm v7.1 without extra settings, although
+  Ollama's GPU page lists the RX 9000 series only for Linux; Vulkan (`OLLAMA_VULKAN`) is the fallback.
+- **macOS:** containers cannot use the Apple GPU: run Ollama natively and point Wardlight at
+  `http://host.docker.internal:11434`.
 
-Sketch (Claude Code finalizes it, pins image tags and adds health checks):
-
-```yaml
-name: wardlight
-services:
-  app:
-    build: .
-    image: ghcr.io/OWNER/wardlight:${WARDLIGHT_VERSION:-latest}
-    env_file: .env
-    environment:
-      WARDLIGHT_DATA_DIR: /data
-      WARDLIGHT_LIVE_CLIENT_URL: ${WARDLIGHT_LIVE_CLIENT_URL:-https://host.docker.internal:2999}
-      WARDLIGHT_LCU_LOCKFILE: /lol/lockfile
-      WARDLIGHT_OLLAMA_URL: ${WARDLIGHT_OLLAMA_URL:-http://ollama:11434}
-    ports:
-      - "127.0.0.1:${WARDLIGHT_PORT:-8765}:8000"
-    volumes:
-      - wardlight-data:/data
-      - "${LOL_INSTALL_DIR:-./.lol-not-configured}:/lol:ro"   # doctor explains when unset
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      ollama:
-        condition: service_healthy
-        required: false
-    restart: unless-stopped
-
-  ollama:
-    image: ollama/ollama:PINNED_TAG
-    profiles: ["local-llm"]
-    volumes:
-      - ollama-models:/root/.ollama
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 15s
-      retries: 10
-    restart: unless-stopped
-
-volumes:
-  wardlight-data:
-  ollama-models:
-```
-
-`compose.gpu.yaml` (Compose GPU device reservation):
-
-```yaml
-services:
-  ollama:
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-```
+### 2.4 Container image
+- Multi-stage `Dockerfile`: stage 1 builds the web app with Node 26 LTS and pnpm; stage 2 is
+  `python:3.14-slim` with uv (binary copied from the official uv image) installing locked dependencies
+  (`uv sync --frozen --no-dev`) and the built web assets.
+- Non-root user, data in `/data`, `HEALTHCHECK` via `wardlight healthcheck` (no curl), OCI labels,
+  `.dockerignore`. Base images pinned by tag, digests maintained by Renovate.
+- CI builds the image on every PR; releases publish `ghcr.io/thales-lobo/wardlight` for amd64 and arm64.
 
 ## 3. Local model lifecycle
 
-- On first start (or when the configured model is missing) the app asks Ollama to pull the default local
-  model and shows progress in the UI; the same is available as `wardlight models pull <name>`.
+- When the configured local model is missing, the UI offers to pull it and shows progress (Ollama
+  `/api/pull`); the same is available as `wardlight models pull <name>` for development.
 - The Models & Costs tab lists, installs, deletes and benchmarks models through the Ollama API.
-- Users who already run Ollama (or LM Studio / llama.cpp) elsewhere remove the `local-llm` profile and set
-  `WARDLIGHT_OLLAMA_URL` or the OpenAI-compatible base URL.
-- GPU support:
-  - Docker Desktop on Windows exposes NVIDIA GPUs to containers through the WSL2 backend.
-  - Docker Engine inside WSL or on Linux needs the NVIDIA Container Toolkit.
-  - macOS containers cannot use the Apple GPU: run Ollama natively and point Wardlight at
-    `http://host.docker.internal:11434`.
-  - AMD: check Ollama's ROCm image support for the user's platform before documenting it.
+- Users who already run Ollama (or LM Studio / llama.cpp) elsewhere disable the `local-llm` profile and
+  set `WARDLIGHT_OLLAMA_URL` or the OpenAI-compatible base URL.
 
-## 4. Container image (target)
+## 4. Development
 
-- Multi-stage `Dockerfile`: stage 1 builds the web app with Node 26 LTS and pnpm; stage 2 is a slim
-  Python image with uv that installs locked dependencies (`uv sync --frozen --no-dev`) and copies the
-  built web assets.
-- Runs as a non-root user, data in `/data`, `HEALTHCHECK` using a built-in `wardlight healthcheck`
-  command (no curl needed), OCI labels, `.dockerignore`.
-- Base images pinned by tag in the Dockerfile and by digest through automated update PRs.
-- CI builds the image on every PR; releases publish to GitHub Container Registry.
-
-## 5. Development
-
-- Day-to-day development runs natively in WSL or Linux with `uv` and `pnpm` (fast reloads); tests never need
-  the game or the network.
-- Integration with a real game uses mode A, B or C depending on the developer's machine. The doctor tells
-  which one works.
+- Day-to-day development runs natively in WSL or Linux with `uv` and `pnpm` (fast reloads); tests never
+  need the game or the network.
+- `wardlight setup` (idempotent, dry run first) detects the OS, WSL networking mode, Docker type and GPU
+  access, finds the League folder, picks the runtime mode, writes `.env`, can add
+  `networkingMode=mirrored` to `.wslconfig` (backup and merge, never `wsl --shutdown`) and ends by
+  running the doctor.
+- Integration with a real game uses mode B or C (or a desktop build). The doctor's live probe tells which
+  route works.
 - Line endings: `.gitattributes` with `* text=auto eol=lf` so Windows and WSL checkouts behave the same.
