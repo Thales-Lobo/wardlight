@@ -245,12 +245,23 @@ game data. Details of window and tray behavior are in [`DESIGN.md`](DESIGN.md); 
 
 SQLite (one file in the data dir) through SQLModel, migrations with Alembic (`render_as_batch=True`),
 applied automatically at startup. Raw Riot responses are stored as gzip JSON files under
-`<data>/raw/{match_id}/` and referenced by path. Tables are added in the milestone that needs them:
+`<data>/raw/{match_id}/` and referenced by path.
+
+- Engine: async SQLAlchemy with aiosqlite; every connection sets `foreign_keys=ON` and
+  `busy_timeout=5000`. `Database.migrate()` turns on WAL (stored in the file) and runs Alembic
+  synchronously in a worker thread from the API lifespan, so the server, and the desktop ready line,
+  only start on a migrated database. A test checks that the migrations match the models.
+- Repositories implement the ports in `application/ports/storage.py` (`AccountRepository`,
+  `SettingsRepository`, `RecordingRepository`, `RawResponseStore`).
+- The sidecar bundles the migration files as data and the async driver as a hidden import
+  (`packaging/wardlight-server.spec`); the packaging smoke test checks that the database was migrated.
+
+Tables are added in the milestone that needs them:
 
 | Table | Columns (main) | Milestone |
 |---|---|---|
 | `accounts` | id, game_name, tag_line, platform, puuid, active, created_at | M1 |
-| `settings` | key, value (JSON), updated_at | M1 |
+| `settings` | key, value (JSON, not null; resetting deletes the row), updated_at | M1 |
 | `recordings` | id, file_name, created_at, duration_s, game_version, anonymized, size_bytes | M1 |
 | `matches` | match_id, account_id, platform, queue_id, game_version, started_at, duration_s, champion_id, team_position, win, raw_match_path, raw_timeline_path, imported_at | M2 |
 | `match_metrics` | match_id, metric, minute (nullable), value | M2 |
