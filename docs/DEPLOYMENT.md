@@ -40,7 +40,8 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   evaluated; the maintainer approves before any application is made.
 - Build steps (CI uses `.github/actions/desktop-build`; locally on Windows the same commands work):
   1. `uv sync --group desktop` then `uv run poe sidecar` → `build/sidecar/wardlight-server/`;
-  2. `uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve`;
+  2. `uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve`
+     (handshake, token and Host checks, and the database migrated at startup);
   3. `pnpm -C web build` → `web/dist/` (the shell bundles it; there is no `beforeBuildCommand`);
   4. `TAURI_APP_PATH=desktop web/node_modules/.bin/tauri build` → NSIS installer in
      `desktop/target/release/bundle/nsis/`. PR builds pass

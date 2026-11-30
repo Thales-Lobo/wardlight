@@ -8,8 +8,20 @@ from PyInstaller.utils.hooks import collect_submodules, copy_metadata
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 - provided by PyInstaller
 
-hiddenimports = collect_submodules("uvicorn") + collect_submodules("wardlight")
-datas = [(os.path.join(ROOT, "certs", "riotgames.pem"), "certs"), *copy_metadata("wardlight")]
+hiddenimports = [
+    *collect_submodules("uvicorn"),
+    *collect_submodules("wardlight"),
+    # SQLAlchemy loads the SQLite dialects and the async driver by name at runtime.
+    *collect_submodules("sqlalchemy.dialects.sqlite"),
+    "aiosqlite",
+]
+MIGRATIONS = os.path.join("wardlight", "adapters", "outbound", "storage", "migrations")
+datas = [
+    (os.path.join(ROOT, "certs", "riotgames.pem"), "certs"),
+    # Alembic loads env.py and versions/*.py from disk, not from the PYZ archive.
+    (os.path.join(ROOT, "src", MIGRATIONS), MIGRATIONS),
+    *copy_metadata("wardlight"),
+]
 
 a = Analysis(  # noqa: F821
     [os.path.join(SPECPATH, "sidecar_entry.py")],  # noqa: F821

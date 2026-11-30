@@ -11,6 +11,7 @@ without it, and 400 for a foreign Host header. Standard library only, so it runs
 import json
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -18,8 +19,11 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import closing
+from pathlib import Path
 
 READY_PREFIX = "WARDLIGHT_READY "
+DATABASE_FILE = "wardlight.sqlite3"  # adapters/outbound/storage/database.py
 READY_BUDGET_S = 15.0  # CI machines are slower than the 5 s target in docs/TESTING.md
 HTTP_OK, HTTP_BAD_REQUEST, HTTP_UNAUTHORIZED = 200, 400, 401
 
@@ -43,6 +47,15 @@ def _read_ready_line(process: subprocess.Popen[str]) -> tuple[str, float]:
     reader.start()
     reader.join(READY_BUDGET_S)
     return (result[0] if result else ""), time.monotonic() - started
+
+
+def _schema_revision(database: Path) -> str | None:
+    """Alembic revision of the database the sidecar migrated at startup, if any."""
+    if not database.is_file():
+        return None
+    with closing(sqlite3.connect(database)) as connection:
+        row = connection.execute("SELECT version_num FROM alembic_version").fetchone()
+    return str(row[0]) if row else None
 
 
 def main(command: list[str]) -> int:
@@ -81,6 +94,9 @@ def main(command: list[str]) -> int:
                 ok = got == expected
                 failed |= not ok
                 sys.stdout.write(f"{'ok  ' if ok else 'FAIL'} {name}: HTTP {got}\n")
+            revision = _schema_revision(Path(data_dir) / DATABASE_FILE)
+            failed |= revision is None
+            sys.stdout.write(f"{'ok  ' if revision else 'FAIL'} database migrated: {revision}\n")
             return 1 if failed else 0
         finally:
             process.terminate()
