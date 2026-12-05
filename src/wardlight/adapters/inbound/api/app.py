@@ -1,6 +1,7 @@
 """FastAPI application factory. Receives use cases; knows nothing about outbound adapters."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,6 +28,7 @@ def create_api(
     policy: SecurityPolicy,
     cors_origins: Sequence[str] = (),
     web_dist: Path | None = None,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
     """Build the HTTP API with its security middleware and, optionally, the web app."""
     api = FastAPI(
@@ -35,6 +37,7 @@ def create_api(
         openapi_url="/api/openapi.json",
         docs_url=None,
         redoc_url=None,
+        lifespan=lifespan,
     )
     api.include_router(health.build_router(deps.get_health), prefix="/api")
     if web_dist is not None:
