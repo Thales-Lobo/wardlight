@@ -100,7 +100,8 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - Prompt changes bump the prompt version, run the evals and paste the summary in the PR.
 - A new durable instruction from the maintainer is recorded in the right doc in the same PR, and the
   maintainer is told where it went.
-- At the end of a milestone: update `docs/PLAN.md` (status, what changed, next steps).
+- At the end of a milestone: update `docs/PLAN.md` (status, what changed, next steps), refresh the
+  docs (README, diagrams, screenshots) and do one dependency update pass (one PR, ADR 0009).
 
 ## Conventions
 

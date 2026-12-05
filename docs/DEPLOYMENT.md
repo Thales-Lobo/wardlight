@@ -121,6 +121,10 @@ Notes:
 - `compose.hostnet.yaml`: mode B (`network_mode: host` for `app`).
 - `.env.example`: every variable documented, including `COMPOSE_FILE` and `COMPOSE_PROFILES`, so users
   pick overrides by editing one file. `wardlight setup` writes `.env` for you. Requires Compose 2.24+.
+- API keys: paste them in Settings > API keys (an owner-only `secrets.json` in the `wardlight-data`
+  volume), or provide them read-only through `.env` (`WARDLIGHT_RIOT_API_KEY=…`), a
+  `WARDLIGHT_<NAME>_FILE` path, or a Compose secret named `wardlight_<name>` (mounted at
+  `/run/secrets/`). Read-only sources win and the UI says where each key comes from.
 - Hardening: the app runs as a non-root user with a read-only root filesystem, `/tmp` as tmpfs, all
   capabilities dropped and `no-new-privileges`. Mode B verified on 2026-11-29: Windows reaches the
   app at `http://127.0.0.1:8765`.

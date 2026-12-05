@@ -49,6 +49,7 @@ Linux desktop build prerequisites (for `cargo clippy` of the shell on Linux/WSL;
 | typer | 0.29.3 | Development CLI |
 | platformdirs | 4.14.9 | Native-mode data directory |
 | keyring | 25.7.0 | Windows Credential Manager (desktop secrets) |
+| python-dotenv | 1.2.4 | Reads `.env` secrets in native (development) runs; already a pydantic-settings dependency |
 | psutil | 7.2.2 | App CPU / RAM metrics on the System page |
 | prometheus-client | 0.26.0 | Optional `/metrics` endpoint (off by default) |
 
