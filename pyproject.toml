@@ -30,6 +30,7 @@ dependencies = [
   "sqlmodel>=0.0.50,<0.1",
   "sse-starlette>=3.7.1,<4",
   "structlog>=26.1.0",
+  "tenacity>=9.2.1,<10",
   "typer>=0.29.3,<1",
   "uvicorn[standard]>=0.55.0,<1",
 ]

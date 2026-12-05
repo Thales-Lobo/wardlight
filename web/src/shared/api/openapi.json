@@ -1,6 +1,50 @@
 {
   "components": {
     "schemas": {
+      "CatalogOut": {
+        "description": "Version and size of the catalog in use.",
+        "properties": {
+          "champions": {
+            "title": "Champions",
+            "type": "integer"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "patch": {
+            "title": "Patch",
+            "type": "string"
+          },
+          "runes": {
+            "title": "Runes",
+            "type": "integer"
+          },
+          "spells": {
+            "title": "Spells",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "patch",
+          "locale",
+          "champions",
+          "items",
+          "runes",
+          "spells"
+        ],
+        "title": "CatalogOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -38,6 +82,17 @@
         ],
         "title": "HealthOut",
         "type": "object"
+      },
+      "IconKind": {
+        "description": "Kinds of Data Dragon images. Rune icons are not versioned; the others are.",
+        "enum": [
+          "champion",
+          "item",
+          "spell",
+          "rune"
+        ],
+        "title": "IconKind",
+        "type": "string"
       },
       "SecretIn": {
         "description": "A new secret value. Validation errors never echo it.",
@@ -172,6 +227,73 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/catalog": {
+      "get": {
+        "operationId": "getCatalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Catalog",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/catalog/icons/{kind}/{name}": {
+      "get": {
+        "operationId": "getIcon",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IconKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            },
+            "description": "PNG icon"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Icon",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/api/events": {
       "get": {
         "operationId": "streamEvents",
