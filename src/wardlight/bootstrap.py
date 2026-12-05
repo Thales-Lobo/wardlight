@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
 from fastapi import FastAPI
@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.adapters.outbound.game.unavailable import NoClient, NoLiveGame
 from wardlight.adapters.outbound.storage.database import DATABASE_FILE, Database
 from wardlight.adapters.outbound.storage.raw_store import GzipJsonRawStore
 from wardlight.adapters.outbound.storage.repositories import (
@@ -17,7 +18,9 @@ from wardlight.adapters.outbound.storage.repositories import (
     SqlRecordingRepository,
     SqlSettingsRepository,
 )
+from wardlight.application.bus import EventBus
 from wardlight.application.health import GetHealth
+from wardlight.application.watcher import GameWatcher
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.logging_config import SecretRedactor, configure_logging
 
@@ -80,16 +83,25 @@ def build_security_policy(settings: Settings) -> SecurityPolicy:
 def build_application(settings: Settings) -> Application:
     """Build the application object graph from settings."""
     storage = build_storage(settings)
+    bus = EventBus()
+    # The LCU (#14) and Live Client (#13) adapters replace these stand-ins.
+    watcher = GameWatcher(NoClient(), NoLiveGame(), bus)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(storage.database.migrate)
+        await bus.start()
+        watching = asyncio.create_task(watcher.run(), name="game-watcher")
         yield
+        watching.cancel()
+        with suppress(asyncio.CancelledError):
+            await watching
+        await bus.stop()
         await storage.database.dispose()
 
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
-        ApiDependencies(get_health=get_health),
+        ApiDependencies(get_health=get_health, bus=bus, current_phase=lambda: watcher.phase),
         version=__version__,
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),

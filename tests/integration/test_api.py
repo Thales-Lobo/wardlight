@@ -1,7 +1,9 @@
+import json
 import logging
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx2
@@ -118,3 +120,25 @@ def test_cross_site_page_cannot_read_or_frame_the_api(settings: Settings) -> Non
     assert no_cors.status_code == 403
     rebinding = client.get("/api/health", headers={"Host": "evil.example:8765"})
     assert rebinding.status_code == 400
+
+
+def test_event_stream_sends_the_phase_and_caps_streams(
+    running_server: tuple[int, serving.AnnouncingServer],
+) -> None:
+    port, _ = running_server
+    url = f"http://127.0.0.1:{port}/api/events"
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    assert httpx2.get(url, timeout=5).status_code == 401
+    with ExitStack() as stack:
+        streams = [
+            stack.enter_context(httpx2.stream("GET", url, headers=auth, timeout=5))
+            for _ in range(4)
+        ]
+        first = streams[0]
+        assert first.status_code == 200
+        assert first.headers["content-type"].startswith("text/event-stream")
+        assert first.headers["cache-control"] == "no-store"
+        reader = first.iter_lines()  # keep a reference: closing the iterator closes the stream
+        assert next(reader) == "event: phase"
+        assert json.loads(next(reader).removeprefix("data:"))["phase"] == "idle"
+        assert httpx2.get(url, headers=auth, timeout=5).status_code == 429
