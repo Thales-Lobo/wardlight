@@ -123,8 +123,11 @@ flowchart LR
 
 - The key goes only in the `X-Riot-Token` header, never in a query string. Riot's rate limits are
   respected client-side, with retries and backoff on `429`.
-- Data Dragon payloads are validated against the expected schema before they enter the catalog cache.
-  Icons are served from the backend's cache, so the webview loads no remote content (#11).
+- Data Dragon payloads are validated against the expected schema before they enter the catalog cache;
+  versions, locales and icon names are checked against strict patterns before they become paths or
+  URLs. Icons come from the backend's cache through the authenticated API, only for objects in the
+  catalog, and are shown as `blob:` URLs ([ADR 0010](adr/0010-icons-through-the-authenticated-api.md)),
+  so the webview loads no remote content.
 
 ### LLM (B5)
 

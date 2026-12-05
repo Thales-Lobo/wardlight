@@ -398,7 +398,10 @@ flowchart LR
 
 SQLite (one file in the data dir) through SQLModel, migrations with Alembic (`render_as_batch=True`),
 applied automatically at startup. Raw Riot responses are stored as gzip JSON files under
-`<data>/raw/{match_id}/` and referenced by path.
+`<data>/raw/{match_id}/` and referenced by path. Data Dragon files are cached as downloaded under
+`<data>/ddragon/{version}/{locale}/` and icons under `<data>/ddragon/img/` (`adapters/outbound/ddragon/`,
+used through `application/catalog.py` `CatalogService`, which picks the latest version, re-checks it
+every 6 hours and falls back to the newest cached version offline).
 
 - Engine: async SQLAlchemy with aiosqlite; every connection sets `foreign_keys=ON` and
   `busy_timeout=5000`. `Database.migrate()` turns on WAL (stored in the file) and runs Alembic

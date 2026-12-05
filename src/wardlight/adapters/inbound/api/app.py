@@ -8,9 +8,10 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from wardlight.adapters.inbound.api.routes import health
+from wardlight.adapters.inbound.api.routes import catalog, health
 from wardlight.adapters.inbound.api.security import SecurityMiddleware, SecurityPolicy
 from wardlight.adapters.inbound.api.static import mount_web
+from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
 
 
@@ -19,6 +20,7 @@ class ApiDependencies:
     """Use cases the HTTP API calls."""
 
     get_health: GetHealth
+    catalog: CatalogService
 
 
 def create_api(
@@ -40,6 +42,7 @@ def create_api(
         lifespan=lifespan,
     )
     api.include_router(health.build_router(deps.get_health), prefix="/api")
+    api.include_router(catalog.build_router(deps.catalog), prefix="/api")
     if web_dist is not None:
         mount_web(api, web_dist)
     api.add_middleware(SecurityMiddleware, policy=policy)

@@ -5,11 +5,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import httpx2
 from fastapi import FastAPI
 
 from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.adapters.outbound.ddragon.client import DataDragon
 from wardlight.adapters.outbound.storage.database import DATABASE_FILE, Database
 from wardlight.adapters.outbound.storage.raw_store import GzipJsonRawStore
 from wardlight.adapters.outbound.storage.repositories import (
@@ -17,6 +19,7 @@ from wardlight.adapters.outbound.storage.repositories import (
     SqlRecordingRepository,
     SqlSettingsRepository,
 )
+from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.logging_config import SecretRedactor, configure_logging
@@ -80,16 +83,19 @@ def build_security_policy(settings: Settings) -> SecurityPolicy:
 def build_application(settings: Settings) -> Application:
     """Build the application object graph from settings."""
     storage = build_storage(settings)
+    http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
+    catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(storage.database.migrate)
         yield
+        await http.aclose()
         await storage.database.dispose()
 
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
-        ApiDependencies(get_health=get_health),
+        ApiDependencies(get_health=get_health, catalog=catalog),
         version=__version__,
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
