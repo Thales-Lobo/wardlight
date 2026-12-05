@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+  "/api/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Catalog */
+    get: operations["getCatalog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/catalog/icons/{kind}/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Icon */
+    get: operations["getIcon"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -26,6 +60,31 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     /**
+     * CatalogOut
+     * @description Version and size of the catalog in use.
+     */
+    CatalogOut: {
+      /** Champions */
+      champions: number;
+      /** Items */
+      items: number;
+      /** Locale */
+      locale: string;
+      /** Patch */
+      patch: string;
+      /** Runes */
+      runes: number;
+      /** Spells */
+      spells: number;
+      /** Version */
+      version: string;
+    };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
+    };
+    /**
      * HealthOut
      * @description Health response.
      */
@@ -40,6 +99,25 @@ export interface components {
       /** Version */
       version: string;
     };
+    /**
+     * IconKind
+     * @description Kinds of Data Dragon images. Rune icons are not versioned; the others are.
+     * @enum {string}
+     */
+    IconKind: "champion" | "item" | "spell" | "rune";
+    /** ValidationError */
+    ValidationError: {
+      /** Context */
+      ctx?: Record<string, never>;
+      /** Input */
+      input?: unknown;
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -49,6 +127,58 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getCatalog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatalogOut"];
+        };
+      };
+    };
+  };
+  getIcon: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components["schemas"]["IconKind"];
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description PNG icon */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/png": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   getHealth: {
     parameters: {
       query?: never;
