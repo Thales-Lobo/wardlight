@@ -1,0 +1,33 @@
+"""Events of the game lifecycle (docs/ARCHITECTURE.md §5). Frozen; features subscribe to them."""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from wardlight.domain.lifecycle import GamePhase
+
+
+@dataclass(frozen=True, slots=True)
+class PhaseChanged:
+    """The lifecycle phase changed."""
+
+    previous: GamePhase
+    current: GamePhase
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class GameStarted:
+    """A game began (the Live Client clock started)."""
+
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class GameEnded:
+    """The game that started is over (post-game or back to the client)."""
+
+    at: datetime
+    game_time_s: float | None
+
+
+Event = PhaseChanged | GameStarted | GameEnded

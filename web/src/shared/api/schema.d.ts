@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Events */
+    get: operations["streamEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/health": {
     parameters: {
       query?: never;
@@ -50,6 +67,41 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/secrets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Secrets */
+    get: operations["listSecrets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/secrets/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set Secret */
+    put: operations["setSecret"];
+    post?: never;
+    /** Delete Secret */
+    delete: operations["deleteSecret"];
     options?: never;
     head?: never;
     patch?: never;
@@ -105,6 +157,46 @@ export interface components {
      * @enum {string}
      */
     IconKind: "champion" | "item" | "spell" | "rune";
+    /**
+     * SecretIn
+     * @description A new secret value. Validation errors never echo it.
+     */
+    SecretIn: {
+      /** Value */
+      value: string;
+    };
+    /**
+     * SecretName
+     * @description Secrets the app knows. The value is the storage key and the `WARDLIGHT_*` variable suffix.
+     * @enum {string}
+     */
+    SecretName: "riot_api_key" | "anthropic_api_key" | "openai_api_key";
+    /**
+     * SecretSource
+     * @description Where a secret value comes from, in order of precedence.
+     * @enum {string}
+     */
+    SecretSource: "environment" | "docker_secret" | "credential_manager" | "file";
+    /**
+     * SecretStatusOut
+     * @description What the UI may show about a secret.
+     */
+    SecretStatusOut: {
+      /** Configured */
+      configured: boolean;
+      /**
+       * Editable
+       * @description False when a read-only source (environment) provides it
+       */
+      editable: boolean;
+      /**
+       * Masked
+       * @description Mask plus at most the last 4 characters
+       */
+      masked: string | null;
+      name: components["schemas"]["SecretName"];
+      source: components["schemas"]["SecretSource"] | null;
+    };
     /** ValidationError */
     ValidationError: {
       /** Context */
@@ -179,6 +271,26 @@ export interface operations {
       };
     };
   };
+  streamEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Lifecycle events */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": unknown;
+        };
+      };
+    };
+  };
   getHealth: {
     parameters: {
       query?: never;
@@ -195,6 +307,92 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HealthOut"];
+        };
+      };
+    };
+  };
+  listSecrets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SecretStatusOut"][];
+        };
+      };
+    };
+  };
+  setSecret: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: components["schemas"]["SecretName"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SecretIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SecretStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  deleteSecret: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: components["schemas"]["SecretName"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SecretStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

@@ -79,18 +79,19 @@ flowchart LR
 
 ### Secrets (all boundaries)
 
-- **Storage:** `SecretStorePort` with three backends: environment variables and Docker secrets
-  (read-only, highest precedence), Windows Credential Manager through keyring (desktop), a `0600` JSON
-  file in the data volume (Docker). Never in code, settings, the database, fixtures or images
-  (`.env.example` has no values; gitleaks in pre-commit and CI; GitHub push protection). Docker
-  secrets and `*_FILE` variables: #10.
+- **Storage:** `SecretStore` reads, highest precedence first: `WARDLIGHT_<NAME>` or the file named by
+  `WARDLIGHT_<NAME>_FILE`, Docker secrets (`/run/secrets/wardlight_<name>`), then the one writable
+  store: Windows Credential Manager through keyring (desktop) or a `0600` JSON file in the data
+  directory (Docker, native). Never in code, settings, the database, fixtures or images
+  (`.env.example` has no values; gitleaks in pre-commit and CI; GitHub push protection).
 - **Never logged:** the structlog redaction processor hides secret-named keys and key-shaped values,
   walks nested values and exception text, and redacts every registered secret by exact value (#37).
   uvicorn access logs are off. Secrets never go in URLs, so they cannot leak through query strings.
-- **Never returned:** the API exposes only `{name, configured, masked}`, with at most the last four
-  characters (#10, contract test with a canary value).
+- **Never returned:** `/api/secrets` exposes only `{name, configured, source, masked, editable}`, with
+  at most the last four characters; 422 responses never echo request input. Canary tests cover
+  responses, errors and logs; every value read or written is registered with the log redactor.
 - **Never sent to an LLM:** context builders take typed domain objects, not settings or secrets; a
-  canary test runs every context builder (#10, #47). A provider sees only its own key, in its header.
+  canary test runs every context builder (#47). A provider sees only its own key, in its header.
 - **Full-history scan:** gitleaks over every commit and ref found nothing on 2026-11-29 (20 commits).
   Re-run before each release: `docker run --rm -v "$PWD":/repo:ro zricethezav/gitleaks:v8.30.1 git
   /repo --config /repo/.gitleaks.toml --redact`.
@@ -106,7 +107,7 @@ flowchart LR
 | Token guessing | 256-bit per-launch token on desktop; failed attempts rate-limited with `429` (#41); constant-time compare |
 | Path tricks around the token check | path normalised before the check; bypass tests (`//api`, `/API`, `/%61pi`, `..`) (#39) |
 | Token theft | token only on stdin and in the webview (Tauri command), never in argv, env, URLs or logs |
-| SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); capped streams per client; heartbeats and idle timeout (#15) |
+| SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); at most 4 streams per client (`429` above); 15 s heartbeats and a 30 s send timeout |
 | Error leaks | generic error bodies; stack traces only in logs |
 
 ### Game APIs (B1, B2)

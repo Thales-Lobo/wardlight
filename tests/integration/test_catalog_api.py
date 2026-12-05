@@ -5,10 +5,13 @@ from fastapi.testclient import TestClient
 from tests.unit.application.test_catalog_service import FakeSource
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
+from wardlight.application.secrets import SecretStore
 from wardlight.domain.catalog import Catalog, IconKind
 from wardlight.domain.errors import InvalidPayloadError
+from wardlight.domain.lifecycle import GamePhase
 
 LOCAL = frozenset({"127.0.0.1"})
 
@@ -16,6 +19,9 @@ LOCAL = frozenset({"127.0.0.1"})
 def client_for(source: FakeSource) -> TestClient:
     deps = ApiDependencies(
         get_health=GetHealth(version="1.0.0", runtime="native"),
+        secrets=SecretStore([], on_secret_seen=lambda _: None),
+        bus=EventBus(),
+        current_phase=lambda: GamePhase.IDLE,
         catalog=CatalogService(source),
     )
     policy = SecurityPolicy(allowed_hosts=LOCAL, allowed_origins=frozenset())

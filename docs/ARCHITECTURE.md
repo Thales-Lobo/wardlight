@@ -263,6 +263,15 @@ the feature results `PlanReady`, `LiveReadUpdated` and `ReviewReady`.
 - Handler errors are logged with context and never propagate to the publisher.
 - Pre-game, live, post-game, recorder, SSE and the desktop tray status are all subscribers; they never
   call each other.
+- Implemented in `application/bus.py` (`subscribe` for handlers, `stream` for bounded SSE queues) and
+  `application/events.py`; event types are added with the feature that publishes them. The
+  `GameWatcher` (`application/watcher.py`) polls `ClientPhaseSource` and `LiveGameSource` once per
+  second, applies `next_phase` and publishes `PhaseChanged`, plus one `GameStarted`/`GameEnded` per
+  match. Until the LCU (#14) and Live Client (#13) adapters exist, its sources are stand-ins that
+  report nothing running.
+- `GET /api/events` streams `phase` events over SSE (the current phase first, then each change). The
+  UI reads it with `fetch` streaming (`shared/api/events.ts`) and shows the phase in the top bar;
+  limits are in [`SECURITY_MODEL.md`](SECURITY_MODEL.md) (B6).
 
 ## 6. LLM
 
@@ -335,10 +344,13 @@ Assets, trust boundaries, threats and the rules every change follows are in
   refused on API paths (`Origin`, `Sec-Fetch-Site`) and on every state-changing request; no CORS;
   security headers (CSP with `frame-ancestors 'none'`) on every response; LAN mode needs a token of
   32+ characters, and repeated failures get `429`. Access decisions use the normalised path.
-- **Secrets:** `SecretStorePort` with backends: Windows Credential Manager through keyring (desktop),
-  `0600` JSON file in the data dir (Docker), environment variables and Docker secrets (read-only,
-  highest precedence). The API exposes only `{name, configured, masked}`; logs go through a redaction
-  processor.
+- **Secrets:** `application/secrets.py` `SecretStore` over `SecretBackend` ports
+  (`adapters/outbound/secrets/`): environment (`WARDLIGHT_<NAME>`, `WARDLIGHT_<NAME>_FILE`) and Docker
+  secrets (`/run/secrets/wardlight_<name>`), read-only and highest precedence; then the writable store,
+  Windows Credential Manager through keyring (service `io.github.thales-lobo.wardlight`, desktop) or a
+  `0600` `secrets.json` in the data dir (Docker, native). Native runs also read `.env`, as Compose does.
+  `GET/PUT/DELETE /api/secrets` expose only the masked status; Settings > API keys uses them. Every
+  value read or written is registered with the log redactor.
 - **TLS to the game:** Live Client and LCU use certificates signed by Riot's "LoL Game Engineering
   Certificate Authority" (`certs/riotgames.pem`). Chain verification is always on; the host-name check
   is relaxed only where the certificate cannot match (LCU certificate CN is `rclient`; Live Client

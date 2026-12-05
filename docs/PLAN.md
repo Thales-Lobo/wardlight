@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | in progress | #8 (PR #32, CI green) · #9 (uncommitted, see below) · #10 · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
+| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 (PR open) · #11 · #12 · #13 · #14 · #15 · #16 · #17 · #18 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -51,9 +51,7 @@ Done when a real game is recorded and plays back in replay mode, in Docker and i
 
 ## Work queue (maintainer order, 2026-11-29)
 
-1. ✓ **Finish #8** (PR #32; follow-ups #33, #34, #35). Still open: when #9 lands, add Alembic's
-   `migrations/` to the PyInstaller spec `datas` and make the smoke test hit an endpoint that touches the
-   database.
+1. ✓ **Finish #8** (PR #32; follow-ups #33, #34, #35; the migrations follow-up landed with #9).
 2. ✓ **Security and credentials review** ([`SECURITY_MODEL.md`](SECURITY_MODEL.md)): full-history
    gitleaks scan clean; findings #37–#46 fixed in PRs #48–#54; requirements added to #10, #11, #14, #15
    and #47 (M3); Renovate replaced by Dependabot security updates (ADR 0009); repository settings
@@ -72,27 +70,17 @@ maintainer before changing `.claude/settings.json` or repository settings.
 
 ## M1 work in progress
 
-### #9 Storage: uncommitted work in a local worktree
-
-- Location: `.worktrees/storage` (git worktree on local branch `feat/storage`, based on `main`
-  `2ff28ab`; nothing committed or pushed; `.worktrees/` is excluded in `.git/info/exclude`).
-- Written: `domain/riot.py` (Platform, Region, match/account routing, RiotId), `domain/accounts.py`,
-  `NotFoundError`/`ConflictError` in `domain/errors.py`, `application/ports/storage.py`,
-  `adapters/outbound/storage/` (`tables.py`, `database.py` with WAL + sync Alembic migrations run in a
-  thread, `migrations/env.py` + `versions/0001_initial.py`, `repositories.py`, `raw_store.py`),
-  bootstrap wiring (`Storage`, API lifespan runs migrations), `create_api(lifespan=...)`, new deps
-  (sqlmodel, alembic, aiosqlite, sqlalchemy[asyncio]), tests `tests/integration/test_storage.py` and
-  `tests/unit/domain/test_riot.py`.
-- State: ruff, mypy and import-linter pass; 86 of 87 tests pass. **Failing:**
-  `test_migrations_match_the_models`: `compare_metadata` reports a `modify_nullable` difference
-  between `0001_initial.py` and the SQLModel tables. Align the column nullability (check
-  `settings.value`, which is nullable in the migration, and the other columns), then update
-  ARCHITECTURE §11 and DEPENDENCIES, and open the PR.
+- ✓ #9 storage (PR #63): tables, migrations at startup, WAL, repositories; the sidecar bundles the
+  migrations and the smoke test checks the migrated database (this closed the #8 follow-up).
+- #10 secret store (branch `feat/secret-store`): environment, `*_FILE`, Docker secrets, Credential
+  Manager (desktop) and a `0600` file; `/api/secrets` with masked statuses only; Settings > API keys.
+  The smoke test requires `/api/secrets` to answer 200 on Windows (frozen keyring backends).
 
 ### Other local, uncommitted state (all gitignored)
 
 - `.secrets/updater.key` and `.secrets/updater.password`: the updater signing key (R8).
 - `build/`: local PyInstaller build of the sidecar. `.lol-not-configured/`: empty Compose mount point.
+  The scratchpad outside the repository is cleared between sessions; nothing durable lives there.
 
 ## M2 Post-game
 
@@ -130,7 +118,5 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-1. Merge the open docs PRs (#57, #60, #62); then add the end-of-milestone docs refresh and dependency
-   pass to CLAUDE.md's definition of done (after #57, which rewrites CLAUDE.md).
-2. #9 storage in `.worktrees/storage` (fix the migration nullability mismatch, docs, PR), then #10, #15
-   and the adapters (#13, #14, #11, #12), as in "M1 Data" above.
+1. Merge #10 (`feat/secret-store`) when CI is green, including the Windows smoke test.
+2. Then #15 event bus + game watcher, and the adapters (#13, #14, #11, #12), as in "M1 Data" above.
