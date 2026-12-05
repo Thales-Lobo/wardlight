@@ -54,7 +54,7 @@
     "postgame": "Your last match review, death timeline and metrics against benchmarks arrive in milestone M2.",
     "progress": "Trends, champion pool and session patterns arrive in milestone M6.",
     "costs": "Model choice per feature, spend, budget and local models arrive in milestone M3.",
-    "settings": "Accounts, keys, session limits and preferences arrive with the setup wizard (M1 and M4)."
+    "settings": "Accounts, session limits and preferences arrive with the setup wizard (M4)."
   },
   "system": {
     "title": "System status",
@@ -68,5 +68,36 @@
     "starting": "Starting Wardlight…",
     "failed": "Wardlight could not start its background service. Retry, or open the logs folder to see why.",
     "openLogs": "Open logs folder"
+  },
+  "settings": {
+    "keys": {
+      "title": "API keys",
+      "intro": "Keys are stored on this computer and never shown again after you save them.",
+      "names": {
+        "riot_api_key": "Riot API key",
+        "anthropic_api_key": "Anthropic (Claude) API key",
+        "openai_api_key": "OpenAI-compatible API key"
+      },
+      "hints": {
+        "riot_api_key": "From developer.riotgames.com. Development keys expire every 24 hours.",
+        "anthropic_api_key": "Optional: only needed if you choose Claude for a feature.",
+        "openai_api_key": "Optional: for an OpenAI-compatible server."
+      },
+      "notSet": "Not set",
+      "set": "Set {{masked}}",
+      "sources": {
+        "environment": "from an environment variable (change it there)",
+        "docker_secret": "from a Docker secret (change it there)",
+        "credential_manager": "stored in Windows Credential Manager",
+        "file": "stored in the data folder (owner-only file)"
+      },
+      "newValue": "New value for {{name}}",
+      "placeholder": "Paste the key",
+      "save": "Save",
+      "remove": "Remove",
+      "saved": "Saved.",
+      "removed": "Removed.",
+      "failed": "Not saved: {{reason}}"
+    }
   }
 }

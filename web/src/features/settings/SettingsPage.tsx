@@ -1,8 +1,14 @@
 import { useTranslation } from "react-i18next";
 
 import { Card } from "../../shared/ui/Card";
+import { KeysCard } from "./KeysCard";
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  return <Card title={t("tabs.settings")} status="empty" message={t("pages.settings")} />;
+  return (
+    <div className="grid max-w-3xl gap-3">
+      <KeysCard />
+      <Card title={t("tabs.settings")} status="empty" message={t("pages.settings")} />
+    </div>
+  );
 }
