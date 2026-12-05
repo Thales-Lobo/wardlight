@@ -6,22 +6,31 @@ current: a PR that changes structure, ports, data formats or the schema updates 
 
 ## 1. Big picture
 
-```text
-            ┌──────────────── Desktop shell (Tauri 2, Rust, thin) ────────────────┐
-            │ window · tray · single instance · autostart · updater · sidecar mgmt │
-            └───────────────┬──────────────────────────────────┬───────────────────┘
-                            │ starts, passes token on stdin     │ webview (bundled React UI)
-                            ▼                                   ▼
- ┌──────────────────────────── Python backend (sidecar / Docker / native) ────────────────────────────┐
- │ adapters/inbound   FastAPI routes · SSE · CLI (typer)                                               │
- │        │                                                                                            │
- │ application        use cases · LLMRouter · game watcher · event bus · ports (typing.Protocol)       │
- │        │                                                                                            │
- │ domain             entities · value objects · metrics · rules · guardrails · lifecycle (pure)       │
- │        ▲                                                                                            │
- │ adapters/outbound  Live Client · LCU · Riot API · Data Dragon · Ollama · Anthropic · OpenAI-compat  │
- │                    SQLite repositories · secret stores · recordings · system metrics                │
- └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+  subgraph PC["Player's computer"]
+    subgraph Desktop["Desktop app"]
+      Shell["Tauri shell (Rust)<br/>window · tray · updater · sidecar supervisor"]
+      UI["React UI (webview)"]
+      subgraph Backend["Python backend (sidecar, Docker or native)"]
+        Inbound["Inbound adapters<br/>FastAPI · SSE · CLI"]
+        App["Application<br/>use cases · LLMRouter · game watcher · event bus"]
+        Domain["Domain (pure)<br/>metrics · rules · guardrails · lifecycle"]
+        Outbound["Outbound adapters<br/>game APIs · Riot API · Data Dragon · LLMs · SQLite · secrets"]
+      end
+    end
+    Game["League game<br/>Live Client Data API"]
+    Client["League client<br/>LCU"]
+    Ollama["Ollama (local models)"]
+  end
+  Riot["Riot API · Data Dragon"]
+  Cloud["Claude or OpenAI-compatible API"]
+
+  Shell -- "starts it, token on stdin" --> Backend
+  UI -- "HTTP + SSE, Bearer token" --> Inbound
+  Inbound --> App --> Domain
+  Outbound -. "implements ports" .-> App
+  Outbound --> Game & Client & Ollama & Riot & Cloud
 ```
 
 One Python process (FastAPI + asyncio background tasks) does all the work. The same backend runs in
@@ -33,6 +42,33 @@ them; only how it finds the API differs (section 7).
 
 Ports and adapters (hexagonal). Dependencies point inward only:
 `adapters → application → domain`. `bootstrap.py` is the only module that knows every concrete class.
+
+```mermaid
+flowchart LR
+  subgraph Inbound["adapters/inbound"]
+    API["FastAPI routes · SSE"]
+    CLI["typer CLI"]
+  end
+  subgraph Application["application"]
+    UseCases["use cases · LLMRouter · event bus"]
+    Ports["ports (typing.Protocol)"]
+  end
+  Domain["domain<br/>pure, stdlib only"]
+  subgraph Outbound["adapters/outbound"]
+    Adapters["Live Client · LCU · Riot API · Data Dragon<br/>LLM providers · storage · secrets · recording"]
+  end
+  Bootstrap["bootstrap.py<br/>composition root"]
+
+  API --> UseCases
+  CLI --> UseCases
+  UseCases --> Ports
+  UseCases --> Domain
+  Adapters -- implements --> Ports
+  Adapters --> Domain
+  Bootstrap -. wires .-> Inbound
+  Bootstrap -. wires .-> Application
+  Bootstrap -. wires .-> Outbound
+```
 
 | Layer | Package | May import | Must not import |
 |---|---|---|---|
@@ -113,6 +149,19 @@ State machine `IDLE → CHAMP_SELECT → LOADING → IN_GAME → POST_GAME → I
 function `next_phase(current, observation) -> GamePhase` in `domain/lifecycle.py`. The `GameWatcher`
 use case polls the sources, builds an `Observation` and publishes events on change.
 
+```mermaid
+stateDiagram-v2
+  [*] --> IDLE
+  IDLE --> CHAMP_SELECT: LCU ChampSelect
+  CHAMP_SELECT --> IDLE: dodge or back to lobby
+  CHAMP_SELECT --> LOADING: GameStart
+  LOADING --> IN_GAME: Live Client answers, game time above 0
+  LOADING --> IDLE: game aborted
+  IDLE --> IN_GAME: no LCU, Live Client answers
+  IN_GAME --> POST_GAME: Live Client down or EndOfGame
+  POST_GAME --> IDLE: new lobby or timeout
+```
+
 | LCU gameflow phase | Live Client | Phase |
 |---|---|---|
 | `None`, `Lobby`, `Matchmaking`, `ReadyCheck` | down | `IDLE` (or stays `POST_GAME` until a new lobby or a timeout) |
@@ -124,11 +173,89 @@ use case polls the sources, builds an `Observation` and publishes events on chan
 The LCU is the primary source; when it is unavailable, Live Client availability alone drives
 `IDLE ↔ IN_GAME → POST_GAME`.
 
+### Main flows
+
+Features react to events and never call each other; results reach the UI through SSE.
+
+Champion select → pre-game plan:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant LCU as League client (LCU)
+  participant W as Game watcher
+  participant Bus as Event bus
+  participant P as Pre-game planner
+  participant R as LLMRouter
+  participant UI as UI (SSE)
+  LCU->>W: champion select session (poll)
+  W->>Bus: PhaseChanged, ChampSelectUpdated
+  Bus->>P: ChampSelectUpdated
+  P->>P: context from Data Dragon, benchmarks and profile
+  P->>R: run(pregame, context)
+  R-->>P: validated plan, or deterministic fallback
+  P->>Bus: PlanReady
+  Bus->>UI: Game tab shows the plan
+```
+
+Live tick → live read:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant G as Game (Live Client Data)
+  participant W as Game watcher
+  participant Bus as Event bus
+  participant L as Live coach
+  participant R as LLMRouter
+  participant UI as UI (SSE)
+  loop every poll
+    G->>W: game snapshot
+    W->>Bus: LiveTick
+    Bus->>L: LiveTick (oldest dropped when the queue is full)
+    L->>L: pace metrics (pure) and refresh policy
+  end
+  opt refresh due (event or interval, SPEC §8.4)
+    L->>R: run(live, numeric state and allow-lists)
+    R-->>L: 2–3 options with reasons, guardrails checked
+    L->>Bus: LiveReadUpdated
+    Bus->>UI: live card
+  end
+```
+
+Game end → review:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant W as Game watcher
+  participant Bus as Event bus
+  participant I as Match importer
+  participant Riot as Riot API
+  participant V as Post-game reviewer
+  participant R as LLMRouter
+  participant UI as UI (SSE)
+  W->>Bus: GameEnded
+  Bus->>I: GameEnded
+  loop until match-v5 publishes the match (backoff)
+    I->>Riot: match by id
+  end
+  I->>Riot: timeline
+  I->>Bus: MatchAvailable
+  Bus->>V: MatchAvailable
+  V->>V: metrics against benchmarks and baseline (pure)
+  V->>R: run(review, metrics and allow-lists)
+  R-->>V: validated review, or deterministic fallback
+  V->>Bus: ReviewReady
+  Bus->>UI: Post-game tab and notification
+```
+
 ## 5. Event bus
 
 Typed, in-process, asyncio. Events are frozen dataclasses in `application/events.py`:
 `PhaseChanged`, `ChampSelectUpdated`, `GameStarted`, `LiveTick` (one snapshot per poll), `LiveEvent`
-(kills, objectives, items), `GameEnded`, `MatchAvailable`, `SecretStatusChanged`, `BudgetExceeded`.
+(kills, objectives, items), `GameEnded`, `MatchAvailable`, `SecretStatusChanged`, `BudgetExceeded`, and
+the feature results `PlanReady`, `LiveReadUpdated` and `ReviewReady`.
 
 - `bus.subscribe(EventType, handler)` registers an async handler; `bus.publish(event)` fans out.
 - Each subscriber has its own bounded queue and task, so a slow subscriber never blocks the watcher.
@@ -223,6 +350,32 @@ Tauri 2 (Rust). Thin by design: it starts and supervises the sidecar, owns the w
 relays OS features (autostart, notifications, updater, "open logs folder"). No business logic, no
 game data. Details of window and tray behavior are in [`DESIGN.md`](DESIGN.md); packaging in
 [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+```mermaid
+flowchart LR
+  subgraph Windows["Windows (per-user install)"]
+    subgraph App["Wardlight desktop app"]
+      Shell["Tauri shell<br/>window · tray · single instance · autostart · updater"]
+      Webview["WebView2<br/>bundled React UI"]
+      Sidecar["wardlight-server.exe<br/>PyInstaller one-folder backend"]
+    end
+    Data[("Data dir<br/>SQLite · caches · recordings · logs")]
+    Creds[("Windows Credential Manager<br/>API keys")]
+    Ollama["Ollama for Windows<br/>127.0.0.1:11434"]
+    LoL["League client and game<br/>LCU · Live Client :2999"]
+  end
+  GitHub["GitHub Releases<br/>signed updates"]
+
+  Shell -- "spawns, token on stdin" --> Sidecar
+  Sidecar -- "ready line with the port" --> Shell
+  Shell -- "backend_info command" --> Webview
+  Webview -- "HTTP + SSE on 127.0.0.1, Bearer token" --> Sidecar
+  Sidecar --> Data
+  Sidecar --> Creds
+  Sidecar --> Ollama
+  Sidecar --> LoL
+  Shell -- "checks, verifies the signature, installs" --> GitHub
+```
 
 - The sidecar is the PyInstaller **one-folder** build of the backend, shipped as a bundle resource and
   spawned with `CREATE_NO_WINDOW`; its data dir is the app's local data dir

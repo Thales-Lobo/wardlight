@@ -173,6 +173,8 @@ jobs:
           persist-credentials: false
       - name: Markdown lint
         uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+      - name: Mermaid diagrams render
+        run: python3 scripts/check_diagrams.py
       - name: Link check
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
