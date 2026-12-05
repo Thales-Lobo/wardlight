@@ -1,6 +1,6 @@
 [project]
 name = "wardlight"
-version = "0.1.0"
+version = "0.2.0"
 description = "Self-hosted AI coach for League of Legends: game plans, live options and post-game reviews."
 readme = "README.md"
 license = "Apache-2.0"
