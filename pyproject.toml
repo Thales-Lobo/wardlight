@@ -17,6 +17,8 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
+  "aiosqlite>=0.22.1,<1",
+  "alembic>=1.20.1,<2",
   "fastapi>=0.165.0,<1",
   "httpx2>=2.16.2,<3",
   "keyring>=25.7.0,<26",
@@ -24,6 +26,8 @@ dependencies = [
   "pydantic>=2.14.4,<3",
   "pydantic-settings>=2.16.3,<3",
   "python-dotenv>=1.2.4,<2",
+  "sqlalchemy[asyncio]>=2.1.9,<3",
+  "sqlmodel>=0.0.50,<0.1",
   "structlog>=26.1.0",
   "typer>=0.29.3,<1",
   "uvicorn[standard]>=0.55.0,<1",
@@ -70,7 +74,10 @@ test-unit = { cmd = "pytest", help = "Run tests with coverage (backend overall >
 cov-domain = { cmd = "coverage report --include=*/wardlight/domain/* --fail-under=90", help = "Domain coverage >= 90%" }
 test = { sequence = ["test-unit", "cov-domain"], help = "Tests and coverage gates" }
 audit = { shell = "uv export --frozen --no-dev --no-emit-project --no-hashes -o .audit-requirements.txt -q && pip-audit --strict -r .audit-requirements.txt; status=$?; rm -f .audit-requirements.txt; exit $status", help = "Vulnerability audit of runtime dependencies" }
-docs = { cmd = "pnpm dlx markdownlint-cli2@0.24.2", help = "Lint Markdown" }
+docs-lint = { cmd = "pnpm dlx markdownlint-cli2@0.24.2", help = "Lint Markdown" }
+docs-links = { shell = "docker run --rm -v \"$PWD\":/input:ro -w /input lycheeverse/lychee:0.24.2 --config lychee.toml './**/*.md'", help = "Check links (Docker)" }
+docs-diagrams = { cmd = "python scripts/check_diagrams.py", help = "Render every Mermaid diagram (Docker)" }
+docs = { sequence = ["docs-lint", "docs-links", "docs-diagrams"], help = "Docs checks, as CI runs them" }
 check-backend = { sequence = ["lint", "typecheck", "imports", "test"], help = "Backend checks (CI backend job)" }
 web = { cmd = "pnpm -C web run check", help = "Frontend checks: eslint, tsc, prettier, vitest, build, bundle size" }
 openapi = { sequence = [{ cmd = "wardlight openapi web/src/shared/api/openapi.json" }, { cmd = "pnpm -C web run gen:api" }], help = "Regenerate the frontend API types from FastAPI" }
@@ -98,6 +105,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D", "PLR2004", "FBT", "S105", "S106"]
+"scripts/**" = ["T201", "S603", "S607"] # command-line tools: print and run docker
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

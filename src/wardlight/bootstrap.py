@@ -1,7 +1,9 @@
 """Composition root: the only place that knows every concrete class (docs/ARCHITECTURE.md §2)."""
 
+import asyncio
 import os
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from dotenv import dotenv_values
@@ -13,11 +15,41 @@ from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
 from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
+from wardlight.adapters.outbound.storage.database import DATABASE_FILE, Database
+from wardlight.adapters.outbound.storage.raw_store import GzipJsonRawStore
+from wardlight.adapters.outbound.storage.repositories import (
+    SqlAccountRepository,
+    SqlRecordingRepository,
+    SqlSettingsRepository,
+)
 from wardlight.application.health import GetHealth
 from wardlight.application.ports.secrets import SecretBackend
 from wardlight.application.secrets import SecretStore
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.logging_config import SecretRedactor, configure_logging
+
+
+@dataclass(frozen=True, slots=True)
+class Storage:
+    """Persistence adapters sharing one database."""
+
+    database: Database
+    accounts: SqlAccountRepository
+    settings: SqlSettingsRepository
+    recordings: SqlRecordingRepository
+    raw: GzipJsonRawStore
+
+
+def build_storage(settings: Settings) -> Storage:
+    """Database and repositories in the data directory."""
+    database = Database(settings.data_dir / DATABASE_FILE)
+    return Storage(
+        database=database,
+        accounts=SqlAccountRepository(database.sessions),
+        settings=SqlSettingsRepository(database.sessions),
+        recordings=SqlRecordingRepository(database.sessions),
+        raw=GzipJsonRawStore(settings.data_dir),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +60,7 @@ class Application:
     api: FastAPI
     version: str
     redactor: SecretRedactor
+    storage: Storage
 
     def prepare_runtime(self) -> None:
         """Create the data directory and configure logging (side effects kept out of building)."""
@@ -75,6 +108,14 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     known = [settings.api_token.get_secret_value()] if settings.api_token else []
     redactor = SecretRedactor(known)
     secrets = build_secret_store(settings, redactor, os.environ if environ is None else environ)
+    storage = build_storage(settings)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await asyncio.to_thread(storage.database.migrate)
+        yield
+        await storage.database.dispose()
+
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
         ApiDependencies(get_health=get_health, secrets=secrets),
@@ -82,5 +123,8 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
         web_dist=settings.resolved_web_dist(),
+        lifespan=lifespan,
     )
-    return Application(settings=settings, api=api, version=__version__, redactor=redactor)
+    return Application(
+        settings=settings, api=api, version=__version__, redactor=redactor, storage=storage
+    )

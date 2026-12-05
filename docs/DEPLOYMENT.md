@@ -36,11 +36,12 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
 - Updater signing: the Tauri updater key pair is generated once; the private key and its password live
   only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) and
   the maintainer's password manager. The public key is in `desktop/tauri.conf.json`.
-- Code signing: none for now. Free signing for open-source projects (e.g. SignPath Foundation) will be
-  evaluated; the maintainer approves before any application is made.
+- Code signing: none yet. The plan for free signing through SignPath Foundation (eligibility, work left,
+  draft application) is in [`CODE_SIGNING.md`](CODE_SIGNING.md).
 - Build steps (CI uses `.github/actions/desktop-build`; locally on Windows the same commands work):
   1. `uv sync --group desktop` then `uv run poe sidecar` → `build/sidecar/wardlight-server/`;
-  2. `uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve`;
+  2. `uv run python packaging/smoke_test.py build/sidecar/wardlight-server/wardlight-server.exe serve`
+     (handshake, token and Host checks, and the database migrated at startup);
   3. `pnpm -C web build` → `web/dist/` (the shell bundles it; there is no `beforeBuildCommand`);
   4. `TAURI_APP_PATH=desktop web/node_modules/.bin/tauri build` → NSIS installer in
      `desktop/target/release/bundle/nsis/`. PR builds pass
@@ -56,6 +57,29 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
 ## 2. Docker (development, CI, self-hosting)
 
 ### 2.1 Runtime modes
+
+```mermaid
+flowchart TB
+  subgraph Win["Windows host"]
+    LoL["League client and game<br/>LCU and Live Client on 127.0.0.1"]
+    OllamaWin["Ollama for Windows :11434"]
+    Desk["Desktop app (players)"]
+    C1["C: native on Windows<br/>uv run wardlight serve"]
+    A["A: Docker Desktop<br/>host.docker.internal"]
+    subgraph WSL["WSL2 distro"]
+      B["B: Docker Engine, host network<br/>and mirrored networking"]
+      C2["C: native in WSL<br/>mirrored networking"]
+      D["D: default NAT networking"]
+    end
+  end
+  Desk --> LoL
+  C1 --> LoL
+  B --> LoL
+  B --> OllamaWin
+  C2 --> LoL
+  A -. "to verify" .-> LoL
+  D -. "not reachable" .-> LoL
+```
 
 | Mode | Live Client URL | LCU lockfile | Ollama | Status (2026-11-29) |
 |---|---|---|---|---|

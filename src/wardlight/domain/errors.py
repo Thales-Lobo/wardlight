@@ -12,3 +12,11 @@ class SourceUnavailableError(WardlightError):
         super().__init__(f"{source} unavailable: {reason}")
         self.source = source
         self.reason = reason
+
+
+class NotFoundError(WardlightError):
+    """A requested record does not exist."""
+
+
+class ConflictError(WardlightError):
+    """The change conflicts with existing data (for example a duplicate account)."""
