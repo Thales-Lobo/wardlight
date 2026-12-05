@@ -1,15 +1,20 @@
 """Composition root: the only place that knows every concrete class (docs/ARCHITECTURE.md §2)."""
 
 import asyncio
-from collections.abc import AsyncIterator
+import os
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+from dotenv import dotenv_values
 from fastapi import FastAPI
 
 from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
+from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
+from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
 from wardlight.adapters.outbound.storage.database import DATABASE_FILE, Database
 from wardlight.adapters.outbound.storage.raw_store import GzipJsonRawStore
 from wardlight.adapters.outbound.storage.repositories import (
@@ -18,6 +23,8 @@ from wardlight.adapters.outbound.storage.repositories import (
     SqlSettingsRepository,
 )
 from wardlight.application.health import GetHealth
+from wardlight.application.ports.secrets import SecretBackend
+from wardlight.application.secrets import SecretStore
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.logging_config import SecretRedactor, configure_logging
 
@@ -77,8 +84,30 @@ def build_security_policy(settings: Settings) -> SecurityPolicy:
     return SecurityPolicy(allowed_hosts=hosts, allowed_origins=frozenset(origins), token=token)
 
 
-def build_application(settings: Settings) -> Application:
-    """Build the application object graph from settings."""
+def process_environment(settings: Settings) -> dict[str, str]:
+    """Environment variables, plus `.env` in native (development) runs, as Docker Compose does."""
+    dotenv = dotenv_values(".env") if settings.runtime is Runtime.NATIVE else {}
+    return {**{k: v for k, v in dotenv.items() if v is not None}, **os.environ}
+
+
+def build_secret_store(
+    settings: Settings, redactor: SecretRedactor, environ: Mapping[str, str]
+) -> SecretStore:
+    """Environment and Docker secrets first; then Credential Manager (desktop) or the 0600 file."""
+    writable: SecretBackend = (
+        CredentialManagerSecrets()
+        if settings.runtime is Runtime.DESKTOP
+        else FileSecrets(settings.data_dir / SECRETS_FILE)
+    )
+    backends: list[SecretBackend] = [EnvironmentSecrets(environ), DockerSecrets(), writable]
+    return SecretStore(backends, on_secret_seen=redactor.add)
+
+
+def build_application(settings: Settings, environ: Mapping[str, str] | None = None) -> Application:
+    """Build the application object graph. `environ` defaults to `os.environ` (no `.env`)."""
+    known = [settings.api_token.get_secret_value()] if settings.api_token else []
+    redactor = SecretRedactor(known)
+    secrets = build_secret_store(settings, redactor, os.environ if environ is None else environ)
     storage = build_storage(settings)
 
     @asynccontextmanager
@@ -89,18 +118,13 @@ def build_application(settings: Settings) -> Application:
 
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
-        ApiDependencies(get_health=get_health),
+        ApiDependencies(get_health=get_health, secrets=secrets),
         version=__version__,
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
         web_dist=settings.resolved_web_dist(),
         lifespan=lifespan,
     )
-    known = [settings.api_token.get_secret_value()] if settings.api_token else []
     return Application(
-        settings=settings,
-        api=api,
-        version=__version__,
-        redactor=SecretRedactor(known),
-        storage=storage,
+        settings=settings, api=api, version=__version__, redactor=redactor, storage=storage
     )

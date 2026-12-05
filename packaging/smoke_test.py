@@ -26,6 +26,7 @@ READY_PREFIX = "WARDLIGHT_READY "
 DATABASE_FILE = "wardlight.sqlite3"  # adapters/outbound/storage/database.py
 READY_BUDGET_S = 15.0  # CI machines are slower than the 5 s target in docs/TESTING.md
 HTTP_OK, HTTP_BAD_REQUEST, HTTP_UNAUTHORIZED = 200, 400, 401
+HTTP_UNAVAILABLE = 503
 
 
 def _status(url: str, headers: dict[str, str]) -> int:
@@ -88,6 +89,13 @@ def main(command: list[str]) -> int:
                 "without token": (_status(url, {}), HTTP_UNAUTHORIZED),
                 "foreign Host": (_status(url, auth | {"Host": "evil.example"}), HTTP_BAD_REQUEST),
             }
+            # Credential Manager through the frozen keyring backends (desktop runtime). Elsewhere a
+            # machine may have no keyring service, which the API reports as 503.
+            store_url = url.replace("/api/health", "/api/secrets")
+            store_status = _status(store_url, auth)
+            keyring_required = sys.platform == "win32" or store_status == HTTP_OK
+            expected_store = HTTP_OK if keyring_required else HTTP_UNAVAILABLE
+            checks["credential store"] = (store_status, expected_store)
             sys.stdout.write(f"ready in {elapsed:.2f} s on port {port}\n")
             failed = False
             for name, (got, expected) in checks.items():

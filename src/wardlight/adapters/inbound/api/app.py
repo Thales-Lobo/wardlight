@@ -8,10 +8,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from wardlight.adapters.inbound.api.routes import health
+from wardlight.adapters.inbound.api.errors import install_error_handlers
+from wardlight.adapters.inbound.api.routes import health, secrets
 from wardlight.adapters.inbound.api.security import SecurityMiddleware, SecurityPolicy
 from wardlight.adapters.inbound.api.static import mount_web
 from wardlight.application.health import GetHealth
+from wardlight.application.secrets import SecretStore
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +21,7 @@ class ApiDependencies:
     """Use cases the HTTP API calls."""
 
     get_health: GetHealth
+    secrets: SecretStore
 
 
 def create_api(
@@ -39,7 +42,9 @@ def create_api(
         redoc_url=None,
         lifespan=lifespan,
     )
+    install_error_handlers(api)
     api.include_router(health.build_router(deps.get_health), prefix="/api")
+    api.include_router(secrets.build_router(deps.secrets), prefix="/api")
     if web_dist is not None:
         mount_web(api, web_dist)
     api.add_middleware(SecurityMiddleware, policy=policy)
