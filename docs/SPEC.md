@@ -10,7 +10,8 @@ Status and next steps: [`PLAN.md`](PLAN.md).
 Wardlight is a self-hosted, open-source AI coach for League of Legends. Any player can run it on their
 own machine to get:
 
-1. a **game plan before each match** (matchup, build with situational branches, personal focus points);
+1. a **game plan before each match** (matchup, build with situational branches, rune page, summoner
+   spells and skill order, personal focus points);
 2. a **live read during the match** that adapts to the game, always phrased as options with reasons;
 3. an **automatic post-game review** that compares the match with benchmarks and updates the player profile;
 4. **progress tracking** over weeks (trends, champion pool, session habits);
@@ -134,19 +135,25 @@ presets per runtime mode. The data directory is never inside the repository.
 ### 5.4 Data Dragon (static, official)
 
 - Versions: `https://ddragon.leagueoflegends.com/api/versions.json` (latest 16.23.1 = in-game 26.23).
-- Data per locale: `.../cdn/{version}/data/{locale}/item.json`, `champion.json`, `runesReforged.json`.
+- Data per locale: `.../cdn/{version}/data/{locale}/item.json`, `champion.json` (and
+  `champion/{id}.json` for ability names and icons), `runesReforged.json` (trees, keystones, runes),
+  `summoner.json` (summoner spells).
 - Item and champion icons come from here. Cache per version in the data directory.
 
 ### 5.5 Benchmarks
 
 - Format: versioned JSON per patch and rank tier, keyed by champion and role, with metric values at
-  minute marks and win rate by game length ([`ARCHITECTURE.md`](ARCHITECTURE.md#13-benchmarks-format-v1)).
+  minute marks, win rate by game length and **loadouts**: rune pages (keystone, primary and secondary
+  trees, runes, stat shards), summoner spell pairs and skill orders, each with games, pick rate and win
+  rate ([`ARCHITECTURE.md`](ARCHITECTURE.md#13-benchmarks-format-v1)). Loadouts come from match-v5
+  participants (`perks`, `summoner1Id`, `summoner2Id`) and timeline `SKILL_LEVEL_UP` events.
 - Sources, in order of preference:
   1. **Bundled community dataset** in `data/benchmarks/`, produced by the builder below.
   2. **Benchmark builder** (Settings > Developer, or `wardlight benchmarks build --tier EMERALD
      --patch 16.23 --matches 2000`): samples ranked matches through the Riot API with the user's key,
      respecting rate limits, and writes aggregate stats that do not target specific players.
-  3. **Personal baseline**: rolling average of the player's own last N games per champion and role.
+  3. **Personal baseline**: rolling average of the player's own last N games per champion and role,
+     including the loadouts the player used and how they went.
 - Never scrape statistics websites.
 
 ### 5.6 Recording and replay
@@ -182,11 +189,16 @@ smaller windows (live card always first):
 2. **Live now:** one-line situation, 2–3 options with reason and "applies when", build adjustment as
    options, "updated N s ago". Subtle highlight on change. Never imperative.
 3. **Build:** core path with icons plus situational branches; the branch the live read favors is highlighted.
-4. **Matchup:** 3–5 tips for the lane matchup.
-5. **Focus:** the player's 3 current focus points, each with the number behind it.
-6. **Plan by phase:** 0–14, 14–25, 25+ min; current phase highlighted by the game clock.
-7. **Your pace:** player's own CS (and projection at 10 min), ward score, deaths and KP against targets.
-8. **Today's session** (header chip): games, W/L, current streak and the limits the player set.
+4. **Loadout:** rune page (keystone, primary and secondary trees, stat shards), summoner spells and
+   skill order (max order and first levels), with Data Dragon names and icons, pick and win rate, a
+   one-line reason, and situational alternatives (e.g. vs heavy AD, vs a lane bully). Candidates come
+   from the benchmarks and the player's history; the LLM only chooses among their IDs and explains.
+   Display only: nothing is imported into the client ([`RIOT_POLICY.md`](RIOT_POLICY.md)).
+5. **Matchup:** 3–5 tips for the lane matchup.
+6. **Focus:** the player's 3 current focus points, each with the number behind it.
+7. **Plan by phase:** 0–14, 14–25, 25+ min; current phase highlighted by the game clock.
+8. **Your pace:** player's own CS (and projection at 10 min), ward score, deaths and KP against targets.
+9. **Today's session** (header chip): games, W/L, current streak and the limits the player set.
 
 ### 7.2 Post-game
 
@@ -396,11 +408,11 @@ contrast, no color-only signals), few mature dependencies. See [`ARCHITECTURE.md
 |---|---|---|
 | M0 Foundation | Repo hygiene and secret scanning, docs, backend and frontend skeletons with enforced layers, tooling, CI (backend, frontend, docs, Docker), dependency policy, release automation, repository files, Dockerfile + Compose, `.env.example`, empty UI shell | `docker compose up` serves the shell; CI green |
 | M1 Data | **Desktop walking skeleton** (Tauri shell, sidecar, installer, tray, CI Windows build + smoke test), storage, secret store, adapters (Live Client, LCU, Riot API, Data Dragon), event bus + game watcher, recorder and replay, doctor + System page, host setup | A real game is recorded and plays back in replay mode, in Docker and in the desktop build |
-| M2 Post-game | Match import, metrics, benchmarks format + personal baseline, Post-game tab (no LLM yet) | Metrics match hand-checked values on a recorded fixture |
+| M2 Post-game | Match import (incl. runes, spells, skill order), metrics, benchmarks format with loadouts + personal baseline, Post-game tab (no LLM yet) | Metrics match hand-checked values on a recorded fixture |
 | M3 LLM & costs | `LLMRouter`, three providers, cost tracking, Models & Costs tab, local model install UI, eval suite, post-game review with LLM | Switching models in the UI changes the provider; costs add up correctly; a model installs from the UI |
-| M4 Pre-game | Champion select, game plan, Game tab static sections, setup wizard (incl. Ollama detection/install) | Plan shows before loading ends; a new user can set up without editing files |
+| M4 Pre-game | Champion select, game plan (incl. loadout: runes, spells, skill order), Game tab static sections, setup wizard (incl. Ollama detection/install) | Plan shows before loading ends; a new user can set up without editing files |
 | M5 Live | Live card, pace, phase by clock, guardrails | Full replay without guardrail violations; per-game cap respected |
-| M6 Progress | Profile, session patterns, weekly review, goals, benchmark builder | Profile updates by itself after each game |
+| M6 Progress | Profile, session patterns, weekly review, goals, benchmark builder (incl. loadout aggregates) | Profile updates by itself after each game |
 | M7 Polish | Responsive layouts, compact mode, PWA, i18n (en + one more), auto-update flow, release polish | A non-developer installs and uses it for a week from the README |
 
 Post-game comes before live on purpose: it holds the most value and carries no policy risk.

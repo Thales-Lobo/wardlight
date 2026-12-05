@@ -28,8 +28,8 @@ colors and components.
 | Width | Game tab layout |
 |---|---|
 | ≥ 1600 px | 12-column grid (see table below) |
-| 1024–1599 px | Two columns: left = Live, Your pace, Focus; right = Build, Plan by phase, Matchup |
-| < 1024 px | One column ordered by priority: Live, Your pace, Build, Focus, Plan by phase, Matchup |
+| 1024–1599 px | Two columns: left = Live, Your pace, Focus; right = Build, Loadout, Plan by phase, Matchup |
+| < 1024 px | One column ordered by priority: Live, Your pace, Build, Loadout, Focus, Plan by phase, Matchup |
 | Compact mode (toggle, any width) | Live card + one-line pace strip + current phase. Made for small corner windows |
 
 Wide grid:
@@ -43,6 +43,10 @@ Wide grid:
 | 3 | 1–4 | Matchup: 3–5 tips |
 | 3 | 5–8 | Plan by phase: 0–14, 14–25, 25+; current phase highlighted by the clock |
 | 3 | 9–12 | Your pace: CS, KP, deaths, vision vs targets |
+| 4 | 1–12 | Loadout strip: rune page (keystone, primary and secondary trees, stat shards), summoner spells, skill order (max order and first levels), each with Data Dragon icons, pick and win rate, a one-line reason and situational alternatives on hover or tap |
+
+The Loadout card is display only (no import button: [`RIOT_POLICY.md`](RIOT_POLICY.md)). In champion select
+it moves right below the match header, because that is when the player sets runes and spells.
 
 Tab states: out of game (focus points and session), champion select (plan loading with skeletons),
 in game (full), post-game (link to the review). The browser tab title and favicon reflect the state
