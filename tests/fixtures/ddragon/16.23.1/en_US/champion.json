@@ -1,0 +1,6 @@
+{"type": "champion", "format": "standAloneComplex", "version": "16.23.1", "data": {
+  "Ahri": {"version": "16.23.1", "id": "Ahri", "key": "103", "name": "Ahri", "title": "the Nine-Tailed Fox",
+           "image": {"full": "Ahri.png", "sprite": "champion0.png", "group": "champion"}, "tags": ["Mage"]},
+  "Garen": {"version": "16.23.1", "id": "Garen", "key": "86", "name": "Garen", "title": "The Might of Demacia",
+            "image": {"full": "Garen.png", "sprite": "champion1.png", "group": "champion"}, "tags": ["Fighter"]}
+}}

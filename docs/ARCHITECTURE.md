@@ -263,6 +263,15 @@ the feature results `PlanReady`, `LiveReadUpdated` and `ReviewReady`.
 - Handler errors are logged with context and never propagate to the publisher.
 - Pre-game, live, post-game, recorder, SSE and the desktop tray status are all subscribers; they never
   call each other.
+- Implemented in `application/bus.py` (`subscribe` for handlers, `stream` for bounded SSE queues) and
+  `application/events.py`; event types are added with the feature that publishes them. The
+  `GameWatcher` (`application/watcher.py`) polls `ClientPhaseSource` and `LiveGameSource` once per
+  second, applies `next_phase` and publishes `PhaseChanged`, plus one `GameStarted`/`GameEnded` per
+  match. Until the LCU (#14) and Live Client (#13) adapters exist, its sources are stand-ins that
+  report nothing running.
+- `GET /api/events` streams `phase` events over SSE (the current phase first, then each change). The
+  UI reads it with `fetch` streaming (`shared/api/events.ts`) and shows the phase in the top bar;
+  limits are in [`SECURITY_MODEL.md`](SECURITY_MODEL.md) (B6).
 
 ## 6. LLM
 
@@ -401,7 +410,10 @@ flowchart LR
 
 SQLite (one file in the data dir) through SQLModel, migrations with Alembic (`render_as_batch=True`),
 applied automatically at startup. Raw Riot responses are stored as gzip JSON files under
-`<data>/raw/{match_id}/` and referenced by path.
+`<data>/raw/{match_id}/` and referenced by path. Data Dragon files are cached as downloaded under
+`<data>/ddragon/{version}/{locale}/` and icons under `<data>/ddragon/img/` (`adapters/outbound/ddragon/`,
+used through `application/catalog.py` `CatalogService`, which picks the latest version, re-checks it
+every 6 hours and falls back to the newest cached version offline).
 
 - Engine: async SQLAlchemy with aiosqlite; every connection sets `foreign_keys=ON` and
   `busy_timeout=5000`. `Database.migrate()` turns on WAL (stored in the file) and runs Alembic

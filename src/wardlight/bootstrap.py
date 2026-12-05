@@ -3,15 +3,18 @@
 import asyncio
 import os
 from collections.abc import AsyncIterator, Mapping
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
+import httpx2
 from dotenv import dotenv_values
 from fastapi import FastAPI
 
 from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
+from wardlight.adapters.outbound.ddragon.client import DataDragon
+from wardlight.adapters.outbound.game.unavailable import NoClient, NoLiveGame
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
 from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
@@ -22,9 +25,12 @@ from wardlight.adapters.outbound.storage.repositories import (
     SqlRecordingRepository,
     SqlSettingsRepository,
 )
+from wardlight.application.bus import EventBus
+from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
 from wardlight.application.ports.secrets import SecretBackend
 from wardlight.application.secrets import SecretStore
+from wardlight.application.watcher import GameWatcher
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.logging_config import SecretRedactor, configure_logging
 
@@ -109,16 +115,34 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     redactor = SecretRedactor(known)
     secrets = build_secret_store(settings, redactor, os.environ if environ is None else environ)
     storage = build_storage(settings)
+    http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
+    catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
+    bus = EventBus()
+    # The LCU (#14) and Live Client (#13) adapters replace these stand-ins.
+    watcher = GameWatcher(NoClient(), NoLiveGame(), bus)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(storage.database.migrate)
+        await bus.start()
+        watching = asyncio.create_task(watcher.run(), name="game-watcher")
         yield
+        watching.cancel()
+        with suppress(asyncio.CancelledError):
+            await watching
+        await bus.stop()
+        await http.aclose()
         await storage.database.dispose()
 
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
-        ApiDependencies(get_health=get_health, secrets=secrets),
+        ApiDependencies(
+            get_health=get_health,
+            secrets=secrets,
+            bus=bus,
+            current_phase=lambda: watcher.phase,
+            catalog=catalog,
+        ),
         version=__version__,
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),

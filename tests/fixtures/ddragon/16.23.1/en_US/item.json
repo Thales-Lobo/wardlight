@@ -1,0 +1,8 @@
+{"type": "item", "version": "16.23.1", "data": {
+  "1001": {"name": "Boots", "gold": {"base": 300, "purchasable": true, "total": 300, "sell": 210},
+           "image": {"full": "1001.png"}, "tags": ["Boots"]},
+  "3157": {"name": "Zhonya's Hourglass", "gold": {"base": 650, "purchasable": true, "total": 3250, "sell": 2275},
+           "image": {"full": "3157.png"}, "tags": ["SpellDamage"]},
+  "3400": {"name": "Your Cut", "gold": {"base": 0, "purchasable": false, "total": 0, "sell": 0},
+           "image": {"full": "3400.png"}}
+}}
