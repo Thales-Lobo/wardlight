@@ -106,7 +106,7 @@ flowchart LR
 | Token guessing | 256-bit per-launch token on desktop; failed attempts rate-limited with `429` (#41); constant-time compare |
 | Path tricks around the token check | path normalised before the check; bypass tests (`//api`, `/API`, `/%61pi`, `..`) (#39) |
 | Token theft | token only on stdin and in the webview (Tauri command), never in argv, env, URLs or logs |
-| SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); capped streams per client; heartbeats and idle timeout (#15) |
+| SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); at most 4 streams per client (`429` above); 15 s heartbeats and a 30 s send timeout |
 | Error leaks | generic error bodies; stack traces only in logs |
 
 ### Game APIs (B1, B2)
