@@ -84,6 +84,9 @@ class Settings(BaseSettings):
         default="https://127.0.0.1:2999", pattern=r"^https://[A-Za-z0-9.-]{1,253}(:\d{1,5})?$"
     )
     poll_interval_s: float = Field(default=1.0, ge=0.25, le=10.0)
+    ollama_url: str = Field(
+        default="http://127.0.0.1:11434", pattern=r"^https?://[A-Za-z0-9.-]{1,253}(:\d{1,5})?/?$"
+    )
     record_games: bool = False
     replay_file: Path | None = None
     replay_speed: ReplaySpeed = ReplaySpeed.REAL_TIME

@@ -16,11 +16,14 @@ from wardlight.adapters.inbound.api.routes import (
     recordings,
     riot,
     secrets,
+    system,
 )
+from wardlight.adapters.inbound.api.routes import metrics as metrics_routes
 from wardlight.adapters.inbound.api.security import SecurityMiddleware, SecurityPolicy
 from wardlight.adapters.inbound.api.static import mount_web
 from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
+from wardlight.application.doctor import Doctor
 from wardlight.application.health import GetHealth
 from wardlight.application.recording import GameRecorder, Recordings
 from wardlight.application.replay import ReplayService
@@ -42,6 +45,7 @@ class ApiDependencies:
     recorder: GameRecorder
     recordings: Recordings
     replay: ReplayService
+    doctor: Doctor
 
 
 def create_api(
@@ -51,6 +55,7 @@ def create_api(
     policy: SecurityPolicy,
     cors_origins: Sequence[str] = (),
     web_dist: Path | None = None,
+    metrics: bool = False,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
     """Build the HTTP API with its security middleware and, optionally, the web app."""
@@ -72,6 +77,9 @@ def create_api(
     api.include_router(
         recordings.build_router(deps.recorder, deps.recordings, deps.replay), prefix="/api"
     )
+    api.include_router(system.build_router(deps.doctor), prefix="/api")
+    if metrics:
+        api.include_router(metrics_routes.build_router(deps.doctor))
     if web_dist is not None:
         mount_web(api, web_dist)
     api.add_middleware(SecurityMiddleware, policy=policy)

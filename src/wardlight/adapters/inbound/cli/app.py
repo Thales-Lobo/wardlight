@@ -1,5 +1,6 @@
 """`wardlight` command line. The entry point injects the application factory (composition root)."""
 
+import asyncio
 import json
 import sys
 from collections.abc import Callable
@@ -13,7 +14,9 @@ from pydantic import SecretStr
 
 from wardlight import __version__
 from wardlight.adapters.inbound.cli import serve as serving
+from wardlight.application.doctor import Diagnosis
 from wardlight.config import Settings
+from wardlight.domain.doctor import CheckStatus
 from wardlight.domain.recording import ReplaySpeed
 
 _HEALTH_OK = 200
@@ -32,6 +35,10 @@ class ApplicationHandle(Protocol):
 
     def prepare_runtime(self) -> None:
         """Create directories and configure logging."""
+        ...
+
+    async def diagnose(self, *, probe: bool) -> Diagnosis:
+        """Run the doctor's checks once (and the live probe)."""
         ...
 
 
@@ -60,6 +67,7 @@ def build_cli(
         typer.echo(__version__)
 
     _add_server_commands(cli, app_factory, settings_factory, anonymizer)
+    _add_doctor_command(cli, app_factory, settings_factory)
 
     @cli.command()
     def healthcheck(
@@ -170,3 +178,43 @@ def _add_server_commands(
             raise typer.BadParameter("anonymizing is not available in this build")
         size = anonymizer(recording, output)
         typer.echo(f"wrote {output} ({size} bytes)")
+
+
+_MARKS = {
+    CheckStatus.OK: "[ ok ]",
+    CheckStatus.INFO: "[info]",
+    CheckStatus.WARN: "[warn]",
+    CheckStatus.FAIL: "[FAIL]",
+}
+
+
+def print_diagnosis(diagnosis: Diagnosis) -> None:
+    """The checks, each fix under its check, then the routes."""
+    for check in diagnosis.checks:
+        typer.echo(f"{_MARKS[check.status]} {check.title}: {check.summary}")
+        if check.fix is not None:
+            typer.echo(f"       {check.fix}")
+    if diagnosis.routes:
+        typer.echo("Routes to the game:")
+    for route in diagnosis.routes:
+        used = " (configured)" if route.configured else ""
+        typer.echo(f"  {route.source} {route.host}:{route.port}: {route.result.value}{used}")
+
+
+def _add_doctor_command(
+    cli: typer.Typer, app_factory: AppFactory, settings_factory: Callable[[], Settings]
+) -> None:
+    @cli.command()
+    def doctor(
+        *,
+        probe: Annotated[
+            bool, typer.Option(help="Also try every route to the game (start a game first).")
+        ] = False,
+    ) -> None:
+        """Check the game sources, keys, models and disk (exit 1 when a check fails)."""
+        application = app_factory(settings_factory())
+        application.prepare_runtime()
+        diagnosis = asyncio.run(application.diagnose(probe=probe))
+        print_diagnosis(diagnosis)
+        if diagnosis.failed:
+            raise typer.Exit(1)

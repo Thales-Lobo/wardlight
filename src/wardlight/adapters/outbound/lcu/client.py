@@ -61,6 +61,19 @@ class LcuClient:
         payload = await self._observed(LCU_SESSION, CHAMP_SELECT_SESSION, allow_listed_session)
         return None if payload is None else to_champ_select(payload)
 
+    @property
+    def lockfile(self) -> Path:
+        """The lockfile path in use."""
+        return self._lockfile
+
+    def lockfile_port(self) -> int | None:
+        """The client's port, or None when the lockfile is missing or unreadable."""
+        try:
+            found = read_lockfile(self._lockfile)
+        except WardlightError:
+            return None
+        return None if found is None else found.port
+
     async def aclose(self) -> None:
         """Close the connection pool."""
         if self._http is not None:
