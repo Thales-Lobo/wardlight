@@ -16,7 +16,7 @@ updates:
       prefix: fix
       include: scope
   - package-ecosystem: npm
-    directory: "/web"
+    directories: ["/web", "/packaging/pnpm"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 0

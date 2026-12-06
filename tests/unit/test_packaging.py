@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 from tests.conftest import REPO_ROOT
@@ -23,3 +24,12 @@ def test_updater_manifest_points_to_the_release_asset(tmp_path: Path) -> None:
     assert windows["signature"] == "c2lnbmF0dXJl"
     assert windows["url"].endswith("/releases/download/v0.2.0/Wardlight_0.2.0_x64-setup.exe")
     assert manifest["pub_date"].endswith("+00:00")
+
+
+def test_docker_pnpm_matches_the_web_package_manager() -> None:
+    web = json.loads((REPO_ROOT / "web" / "package.json").read_text(encoding="utf-8"))
+    pin = REPO_ROOT / "packaging" / "pnpm"
+    wanted = json.loads((pin / "package.json").read_text(encoding="utf-8"))["dependencies"]["pnpm"]
+    locked = json.loads((pin / "package-lock.json").read_text(encoding="utf-8"))
+    assert web["packageManager"] == f"pnpm@{wanted}"
+    assert locked["packages"]["node_modules/pnpm"]["version"] == wanted

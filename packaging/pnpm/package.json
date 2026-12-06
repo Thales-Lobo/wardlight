@@ -1,0 +1,8 @@
+{
+  "name": "wardlight-pnpm",
+  "private": true,
+  "description": "pnpm for the Docker web build, installed with npm ci so it is pinned by hash. Keep the version equal to packageManager in web/package.json.",
+  "dependencies": {
+    "pnpm": "12.23.0"
+  }
+}
