@@ -1,0 +1,23 @@
+# Advisories OpenSSF Scorecard (osv-scanner) should not report for desktop/Cargo.lock, each with the
+# reason and an expiry that forces a new look (docs/SECURITY_MODEL.md §6). These are "unmaintained"
+# notices, not vulnerabilities. Revisit at every end-of-milestone dependency pass.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-06-01
+reason = "zvariant unmaintained (merged into zbus 6). Linux-only D-Bus dependency of Tauri plugins via zbus 5; not compiled into the Windows app. Drop when the plugins move to zbus 6."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-06-01
+reason = "zbus_names unmaintained (merged into zbus 6). Linux-only D-Bus dependency of Tauri plugins via zbus 5; not compiled into the Windows app. Drop when the plugins move to zbus 6."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-06-01
+reason = "zvariant_derive unmaintained (merged into zbus 6). Linux-only D-Bus dependency of Tauri plugins via zbus 5; not compiled into the Windows app. Drop when the plugins move to zbus 6."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-06-01
+reason = "chrono unmaintained. Listed in Cargo.lock only as an optional dependency of serde_with; not compiled into the app (cargo tree -i chrono --target all is empty)."

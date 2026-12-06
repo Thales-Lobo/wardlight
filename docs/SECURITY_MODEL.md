@@ -183,13 +183,15 @@ flowchart LR
 
 - Dependencies pinned by lock files (`uv.lock`, `pnpm-lock.yaml`, `Cargo.lock`); versions chosen
   deliberately and documented in [`DEPENDENCIES.md`](DEPENDENCIES.md). pnpm's minimum release age
-  delays brand-new packages.
+  delays brand-new packages. Tools installed in images are pinned too (pnpm through `npm ci` from
+  `packaging/pnpm/`, base images by digest).
 - Updates: Dependabot security alerts and security updates only (no version-update PRs); one
   deliberate dependency update pass per milestone, in one PR with CI green
   ([ADR 0009](adr/0009-no-renovate-dependabot-security-updates.md)).
 - Actions pinned by commit SHA, top-level `permissions: {}` or read-only, write scopes per job and
   commented, `persist-credentials: false`, no `pull_request_target`, workflows linted by zizmor (#43).
-- Code scanning: CodeQL (Python, JavaScript/TypeScript, Actions) and OpenSSF Scorecard (#43).
+- Code scanning: CodeQL (Python, JavaScript/TypeScript, Actions) and OpenSSF Scorecard (#43); every
+  alert is fixed or dismissed with a written reason (§6).
 - Releases: GHCR images with build provenance and SBOM attestations; desktop releases with a CycloneDX
   SBOM, SHA-256 checksums and updater signatures (#43).
 - Repository: secret scanning with push protection, private vulnerability reporting, `main`
@@ -241,3 +243,24 @@ installed copies to fetch a malicious update. So:
 - Same-user malware can read Credential Manager entries and the process memory of the sidecar.
 - The LCU is unofficial: its endpoints and certificates may change without notice.
 - Local models run by Ollama are trusted to behave as configured; their output is still validated.
+
+## 6. Scanner alert triage
+
+Code scanning alerts are either fixed or dismissed with the reason below; nothing stays open without
+a decision. Triage of 2026-12-06 (the nine OpenSSF Scorecard alerts; CodeQL, Dependabot and secret
+scanning had none open):
+
+| Scorecard check | Score | Decision | Reason |
+|---|---|---|---|
+| Pinned-Dependencies | 9 | **fixed** | The Docker web stage installed pnpm with `npm install -g`. It now uses `npm ci` from `packaging/pnpm/` (lockfile with hashes; a test keeps its version equal to `packageManager`) |
+| Fuzzing | 0 | **fixed** | fast-check property tests for the SSE parser (any chunking, multi-byte text, malformed payloads). They found two bugs: leading whitespace dropped from data lines, and a malformed `phase` event forcing a reconnect. Scorecard does not detect Hypothesis, which the backend already uses |
+| Vulnerabilities | 6 | **fixed** (ignored with reasons) | Four RUSTSEC "unmaintained" notices, no vulnerability. `zvariant`, `zvariant_derive` and `zbus_names` are Linux-only D-Bus crates pulled in by Tauri plugins through zbus 5, not compiled into the Windows app; `chrono` is in `Cargo.lock` but never compiled. Ignored in `desktop/osv-scanner.toml`, with reasons and an expiry (2027-06-01), so new advisories still raise the alert. Real vulnerabilities are also reported by Dependabot alerts |
+| SAST | 8 | open until it closes itself | CodeQL runs on every pull request and push since #43; the check counts the last commits, some made before that. Reaches 10 as they age out |
+| CI-Tests | 9 | open until it closes itself | 23 of the last 25 merged pull requests ran CI; the two without (#24, #25) were merged before the CI workflow existed |
+| Maintained | 0 | open until it closes itself | The repository was created on 2026-11-29; the check fails for repositories younger than 90 days (until about 2027-02-27) |
+| Code-Review | 0 | **dismissed** (won't fix) | Personal project with one maintainer; GitHub does not let authors approve their own pull requests. Quality gates are CI (`ok` required), CodeQL and the agent's self-review |
+| Branch-Protection | 3 | **dismissed** (won't fix) | The missing items (required approvals, code-owner review, stale-review dismissal, last-push approval) need a second reviewer and would block every merge in a one-person project. `main` keeps the required `ok` check, no force pushes or deletion, linear history and PRs only. The one item that fits, requiring branches to be up to date before merging, is proposed to the maintainer (PLAN R11) |
+| CII-Best-Practices | 0 | **dismissed** (won't fix for now) | The OpenSSF Best Practices badge is a self-assessment questionnaire; optional, and worth doing before the SignPath application ([`CODE_SIGNING.md`](CODE_SIGNING.md)) |
+
+Dismissals are done by the maintainer: the agent's rules deny `gh api` calls that change state
+(B10).

@@ -4,10 +4,16 @@ import os
 from pathlib import Path
 
 import pytest
+from hypothesis import settings as hypothesis_settings
 
 from wardlight.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+# Property tests are deterministic in CI and explore new cases locally (docs/TESTING.md).
+hypothesis_settings.register_profile("ci", derandomize=True, deadline=None)
+if os.environ.get("CI"):
+    hypothesis_settings.load_profile("ci")
 
 
 @pytest.fixture(autouse=True)
