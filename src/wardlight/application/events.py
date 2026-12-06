@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from wardlight.domain.champ_select import ChampSelect
 from wardlight.domain.lifecycle import GamePhase
 
 
@@ -12,6 +13,14 @@ class PhaseChanged:
 
     previous: GamePhase
     current: GamePhase
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ChampSelectUpdated:
+    """Champion select changed (published while in champion select, once per change)."""
+
+    session: ChampSelect
     at: datetime
 
 
@@ -30,4 +39,4 @@ class GameEnded:
     game_time_s: float | None
 
 
-Event = PhaseChanged | GameStarted | GameEnded
+Event = PhaseChanged | ChampSelectUpdated | GameStarted | GameEnded

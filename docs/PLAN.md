@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11 and #15 done; adapters next).
+Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11, #14 and #15 done; Live Client and Riot API next).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 · #13 · #12 · #16 · #17 · #18 |
+| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 · #12 · #16 · #17 · #18 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -72,21 +72,15 @@ maintainer before changing `.claude/settings.json` or repository settings.
 
 Done: #8 desktop skeleton (PR #32), #9 storage (PR #63), #10 secret store (PR #67, Windows smoke test
 reads Credential Manager), #15 event bus, lifecycle and watcher with `/api/events` (PR #68), #11 Data
-Dragon catalog (PR #69, ADR 0010). Dependabot security updates #64 and #65 merged.
+Dragon catalog (PR #69, ADR 0010), #14 LCU adapter (PR #74: lockfile, read-only allow-list,
+`ChampSelectUpdated`, real TLS tests). Dependabot security updates #64 and #65 merged.
 
 Notes for the next issues (design already decided in the docs):
 
-- **#14 LCU adapter** (`adapters/outbound/lcu/`): implements `ClientPhaseSource`
-  (`application/ports/game.py`), replacing `NoClient` in `bootstrap.py`. Reads the lockfile on every
-  poll (new setting `lcu_lockfile`, env `WARDLIGHT_LCU_LOCKFILE`, already set to `/lol/lockfile` in
-  `compose.yaml`; defaults for the Windows and macOS install folders); registers the password with the
-  redactor (`SecretRedactor.add`); TLS verified against `certs/riotgames.pem` with only the host-name
-  check off; a GET-only allow-list (`/lol-gameflow/v1/gameflow-phase`, `/lol-champ-select/v1/session`)
-  with a guardrail test; champion select mapped to a domain object built from an allow-list of fields
-  (no identities of other players); the watcher publishes `ChampSelectUpdated` while in champion select.
 - **#13 Live Client adapter**: implements `LiveGameSource` (replaces `NoLiveGame`); same TLS rules
-  (`https://127.0.0.1:2999`, host name relaxed only where needed); `allgamedata` mapped to a snapshot
-  for `LiveTick` (bounded stream, drop oldest, ARCHITECTURE §5).
+  through `adapters/outbound/game/tls.py` (`https://127.0.0.1:2999`, host name relaxed only where
+  needed; the LCU's `trustme` tests show how to test it); `allgamedata` mapped to a snapshot for
+  `LiveTick` (bounded stream, drop oldest, ARCHITECTURE §5). Player names in it are untrusted text.
 - **#12 Riot API adapter**: key from `SecretStore.get(SecretName.RIOT_API_KEY)`, header only; routing
   from `domain/riot.py`; rate-limited queue per routing value (ARCHITECTURE §8).
 - Then #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`.
@@ -133,7 +127,7 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-1. #14 LCU adapter, then #13 Live Client and #12 Riot API (notes above), each with its own PR.
+1. #13 Live Client, then #12 Riot API (notes above), each with its own PR.
 2. #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`; then close M1 with a real
    game recorded (R4), the end-of-milestone docs refresh and dependency pass, and the first release
    (needs R8).

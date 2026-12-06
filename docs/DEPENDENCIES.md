@@ -70,6 +70,7 @@ weekly review and Data Dragon refresh).
 | pytest-socket | 0.8.1 | Block network access in tests |
 | pytest-timeout | 2.4.0 | Hang protection |
 | hypothesis | 6.170.24 | Property tests for metrics |
+| trustme | 1.2.1 | Test certificate authorities for real TLS tests of the game adapters (latest, released 2025-01-02; MIT or Apache-2.0) |
 | polyfactory | 3.5.0 | Test data factories |
 | freezegun | 1.5.5 | Time control in tests |
 | types-psutil | 7.2.2.20261122 | Type stubs |

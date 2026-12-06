@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from wardlight.config import DEV_SERVER_ORIGINS, Runtime, Settings
+from wardlight.config import DEV_SERVER_ORIGINS, Runtime, Settings, default_lcu_lockfile
 
 
 def make(**kwargs: object) -> Settings:
@@ -75,3 +75,28 @@ def test_short_api_token_is_refused_without_echoing_it() -> None:
 def test_public_origins_must_be_origins(origin: str) -> None:
     with pytest.raises(ValidationError):
         make(public_origins=[origin])
+
+
+@pytest.mark.parametrize(
+    ("platform", "expected"),
+    [
+        ("win32", "C:/Riot Games/League of Legends/lockfile"),
+        ("darwin", "/Applications/League of Legends.app/Contents/LoL/lockfile"),
+        ("linux", "/mnt/c/Riot Games/League of Legends/lockfile"),
+    ],
+)
+def test_lcu_lockfile_defaults_to_the_install_folder(
+    monkeypatch: pytest.MonkeyPatch, platform: str, expected: str
+) -> None:
+    monkeypatch.setattr("sys.platform", platform)
+    assert default_lcu_lockfile() == Path(expected)
+
+
+def test_lcu_location_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WARDLIGHT_LCU_LOCKFILE", "/lol/lockfile")
+    monkeypatch.setenv("WARDLIGHT_LCU_HOST", "host.docker.internal")
+    settings = Settings(_env_file=None)
+    assert settings.lcu_lockfile == Path("/lol/lockfile")
+    assert settings.lcu_host == "host.docker.internal"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, lcu_host="evil.example/path?")
