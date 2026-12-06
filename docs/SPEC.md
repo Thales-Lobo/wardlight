@@ -108,11 +108,17 @@ presets per runtime mode. The data directory is never inside the repository.
   mounted read-only. Riot states the LCU "is not officially supported for use with third party
   applications": it is isolated in one adapter and everything degrades gracefully without it.
 - TLS: the certificate (CN `rclient`) chains to `riotgames.pem` (verified 2026-11-29); verify the chain,
-  relax the host-name check.
+  relax the host-name check. It has no Authority Key Identifier, so X.509 strict mode must be off
+  (checked against a running client on 2026-12-06).
 - Allowed uses: client phase (`/lol-gameflow/v1/gameflow-phase`), champion select session
   (`/lol-champ-select/v1/session`: picks, bans, assigned position) and end-of-game stats as a fallback.
 - Forbidden: using hidden player identities from champion select to look anyone up. The adapter drops
   identity fields of other players before anything else sees the payload.
+- Implemented (#14): the lockfile is read on every poll (`WARDLIGHT_LCU_LOCKFILE`, default in the
+  install folder; host `WARDLIGHT_LCU_HOST`, default `127.0.0.1`). The session is read through an
+  allow-list of fields: game id, stage (timer phase), local cell, bans, and per ally the cell,
+  champion, declared intent, assigned position and summoner spells; per enemy only the cell and the
+  locked champion. No identity field is read for anyone.
 
 ### 5.3 Riot API (history)
 

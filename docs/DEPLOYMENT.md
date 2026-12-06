@@ -14,8 +14,9 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   (no admin rights), Start menu entry. The build is not code-signed yet, so Windows SmartScreen shows
   "Windows protected your PC": choose *More info → Run anyway*. The README explains this.
 - **Runs natively on Windows**, so it reaches the Live Client, the LCU and Ollama for Windows directly
-  on `127.0.0.1`. The first-run wizard detects the League folder (default paths and
-  `C:\ProgramData\Riot Games\RiotClientInstalls.json`) and Ollama.
+  on `127.0.0.1`. The LCU lockfile is looked for in the default install folder
+  (`C:\Riot Games\League of Legends`); the first-run wizard (#18) will detect other folders (default
+  paths and `C:\ProgramData\Riot Games\RiotClientInstalls.json`) and Ollama.
 - **Data:** `%LOCALAPPDATA%\io.github.thales-lobo.wardlight\` (database, raw Riot responses, caches,
   recordings, `logs\`). Secrets are in Windows Credential Manager, not in that folder.
 - **Uninstall** (Settings → Apps, or the Start menu): keeps the data folder unless "delete app data" is
@@ -89,9 +90,9 @@ flowchart TB
 
 | Mode | Live Client URL | LCU lockfile | Ollama | Status (2026-11-29) |
 |---|---|---|---|---|
-| **A. Docker Desktop** (Windows WSL2 backend, or macOS) | `https://host.docker.internal:2999` | mount the game folder read-only at `/lol` | container, or host via `host.docker.internal:11434` | To verify with the doctor's live probe |
+| **A. Docker Desktop** (Windows WSL2 backend, or macOS) | `https://host.docker.internal:2999` | mount the game folder read-only at `/lol`; LCU host `WARDLIGHT_LCU_HOST=host.docker.internal` (to verify) | container, or host via `host.docker.internal:11434` | To verify with the doctor's live probe |
 | **B. Docker Engine inside WSL2, mirrored networking** | `https://127.0.0.1:2999` with `network_mode: host` (`compose.hostnet.yaml`) | mount `/mnt/c/Riot Games/League of Legends` at `/lol` | Ollama for Windows at `http://127.0.0.1:11434` | **Verified**: a host-network container reaches the LCU and Ollama for Windows on `127.0.0.1`; a bridge-network container does not (also not via `host.docker.internal`) |
-| **C. Native** (`uv run wardlight serve`) on Windows, or inside WSL with mirrored networking | `https://127.0.0.1:2999` | read from the install folder | `http://127.0.0.1:11434` | Development |
+| **C. Native** (`uv run wardlight serve`) on Windows, or inside WSL with mirrored networking | `https://127.0.0.1:2999` | default install folder (`C:/Riot Games/League of Legends`, or `/mnt/c/...` in WSL), else `WARDLIGHT_LCU_LOCKFILE` | `http://127.0.0.1:11434` | Development |
 | D. Docker Engine or native inside WSL2 with default NAT networking | not reachable | lockfile readable, API not reachable | not reachable | **Verified unsupported** for live data and the LCU (post-game still works) |
 
 Notes:

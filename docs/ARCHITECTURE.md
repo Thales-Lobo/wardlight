@@ -91,9 +91,11 @@ No I/O, no clocks (time is passed in), no randomness.
 
 ### Application (`application/`)
 
-- `ports/`: `typing.Protocol` interfaces the use cases depend on: `LiveClientPort`, `LcuPort`,
-  `RiotApiPort`, `CatalogPort` (Data Dragon), `LlmProviderPort`, repositories (`MatchRepository`,
-  `LlmCallRepository`, ...), `SecretStorePort`, `ClockPort`, `RecordingSinkPort`, `SystemProbePort`.
+- `ports/`: `typing.Protocol` interfaces the use cases depend on. Implemented: `LeagueClientSource`
+  (LCU), `LiveGameSource` (Live Client), `CatalogSource` (Data Dragon), `SecretBackend`, repositories
+  (`AccountRepository`, `SettingsRepository`, `RecordingRepository`) and `RawResponseStore`. Planned
+  with their features: `RiotApiPort`, `LlmProviderPort`, `MatchRepository`, `LlmCallRepository`,
+  `RecordingSinkPort`, `SystemProbePort`.
 - `events.py` and `bus.py`: the typed in-process event bus (section 5).
 - Use cases (one module each): watch the game, record, replay, run the doctor, import matches, compute
   the post-game report, build the game plan, live read, weekly review, manage local models.
@@ -265,10 +267,12 @@ the feature results `PlanReady`, `LiveReadUpdated` and `ReviewReady`.
   call each other.
 - Implemented in `application/bus.py` (`subscribe` for handlers, `stream` for bounded SSE queues) and
   `application/events.py`; event types are added with the feature that publishes them. The
-  `GameWatcher` (`application/watcher.py`) polls `ClientPhaseSource` and `LiveGameSource` once per
+  `GameWatcher` (`application/watcher.py`) polls `LeagueClientSource` and `LiveGameSource` once per
   second, applies `next_phase` and publishes `PhaseChanged`, plus one `GameStarted`/`GameEnded` per
-  match. Until the LCU (#14) and Live Client (#13) adapters exist, its sources are stand-ins that
-  report nothing running.
+  match; while in champion select it also reads the session and publishes `ChampSelectUpdated` once
+  per change (the payload is `domain/champ_select.py`, which has no identity fields). The LCU adapter
+  (`adapters/outbound/lcu/`) is in place; until the Live Client adapter (#13) exists, the game clock
+  is a stand-in that reports no game running.
 - `GET /api/events` streams `phase` events over SSE (the current phase first, then each change). The
   UI reads it with `fetch` streaming (`shared/api/events.ts`) and shows the phase in the top bar;
   limits are in [`SECURITY_MODEL.md`](SECURITY_MODEL.md) (B6).
@@ -355,6 +359,11 @@ Assets, trust boundaries, threats and the rules every change follows are in
   Certificate Authority" (`certs/riotgames.pem`). Chain verification is always on; the host-name check
   is relaxed only where the certificate cannot match (LCU certificate CN is `rclient`; Live Client
   reached through a host name other than `127.0.0.1`). Verification is never disabled globally.
+  `adapters/outbound/game/tls.py` builds the context (only `riotgames.pem` is trusted) and tells a
+  rejected certificate apart from a refused connection, which is reported as "not signed by Riot".
+  X.509 strict mode (default since Python 3.13) is off in that context only: the client's
+  certificate has no Authority Key Identifier, so strict mode refuses it (found against a real
+  client on 2026-12-06; regression test in `tests/integration/test_lcu_tls.py`).
 
 ## 10. Desktop shell (`desktop/`)
 

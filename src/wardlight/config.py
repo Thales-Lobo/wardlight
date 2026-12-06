@@ -46,6 +46,15 @@ def default_riot_ca_path() -> Path:
     return bundle_root() / "certs" / "riotgames.pem"
 
 
+def default_lcu_lockfile() -> Path:
+    """The League client's lockfile in its default install folder on this platform."""
+    if sys.platform == "win32":
+        return Path("C:/Riot Games/League of Legends/lockfile")
+    if sys.platform == "darwin":
+        return Path("/Applications/League of Legends.app/Contents/LoL/lockfile")
+    return Path("/mnt/c/Riot Games/League of Legends/lockfile")  # WSL, game installed on Windows
+
+
 class Settings(BaseSettings):
     """All non-secret configuration of the backend."""
 
@@ -67,6 +76,8 @@ class Settings(BaseSettings):
     public_origins: list[str] = Field(default_factory=list)
     web_dist: Path | None = None
     riot_ca_path: Path = Field(default_factory=default_riot_ca_path)
+    lcu_lockfile: Path = Field(default_factory=default_lcu_lockfile)
+    lcu_host: str = Field(default="127.0.0.1", pattern=r"^[A-Za-z0-9.-]{1,253}$")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["console", "json"] = "console"
     metrics_enabled: bool = False

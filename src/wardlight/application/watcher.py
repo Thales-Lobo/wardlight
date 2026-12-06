@@ -7,8 +7,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from wardlight.application.bus import EventBus
-from wardlight.application.events import GameEnded, GameStarted, PhaseChanged
-from wardlight.application.ports.game import ClientPhaseSource, LiveGameSource
+from wardlight.application.events import ChampSelectUpdated, GameEnded, GameStarted, PhaseChanged
+from wardlight.application.ports.game import LeagueClientSource, LiveGameSource
+from wardlight.domain.champ_select import ChampSelect
 from wardlight.domain.errors import WardlightError
 from wardlight.domain.lifecycle import GamePhase, Observation, next_phase
 
@@ -25,7 +26,7 @@ class GameWatcher:
 
     def __init__(
         self,
-        client: ClientPhaseSource,
+        client: LeagueClientSource,
         live: LiveGameSource,
         bus: EventBus,
         *,
@@ -43,6 +44,7 @@ class GameWatcher:
         self._since = clock()
         self._in_match = False
         self._last_game_time: float | None = None
+        self._last_select: ChampSelect | None = None
 
     @property
     def phase(self) -> GamePhase:
@@ -57,6 +59,10 @@ class GameWatcher:
         new = next_phase(self._phase, observation, self._clock() - self._since)
         if new is not self._phase:
             self._transition(new)
+        if self._phase is GamePhase.CHAMP_SELECT:
+            await self._poll_champ_select()
+        else:
+            self._last_select = None
         return self._phase
 
     async def run(self) -> None:
@@ -67,6 +73,12 @@ class GameWatcher:
             except WardlightError as exc:
                 _log.warning("game sources unavailable: %s", exc)
             await asyncio.sleep(self._interval_s)
+
+    async def _poll_champ_select(self) -> None:
+        session = await self._client.champ_select()
+        if session is not None and session != self._last_select:
+            self._last_select = session
+            self._bus.publish(ChampSelectUpdated(session=session, at=self._now()))
 
     def _transition(self, new: GamePhase) -> None:
         at = self._now()

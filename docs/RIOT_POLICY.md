@@ -90,10 +90,13 @@ rewards; scripts and bots can lead to suspensions.
 5. **No third-party network calls during a match** other than the configured LLM provider.
 6. **The LCU is read-only:** the adapter allows only `GET` on an allow-list of endpoints (client phase,
    champion select session). Loadouts are display only and there is no code path that writes to the
-   client.
+   client. Guardrail tests (`tests/unit/adapters/test_lcu.py`) check every request sent, refuse other
+   paths, and scan the adapter's code for any other HTTP verb or file write.
 7. **Hidden identities are dropped at the edge:** the LCU adapter removes other players' identity fields
    from champion select payloads before anything else sees them; recordings used as fixtures are
-   anonymized and a test enforces it.
+   anonymized and a test enforces it. The domain type (`domain/champ_select.py`) has no identity
+   fields, enemies carry only their locked champion, and a guardrail test feeds canary identities
+   through the adapter and checks none comes out.
 8. **Desktop features stay passive:** "show the window when champion select starts" only brings the
    Wardlight window up; it never interacts with the League client, and notifications never make sound.
 

@@ -113,9 +113,14 @@ flowchart LR
 ### Game APIs (B1, B2)
 
 - TLS to the game and the client is verified against Riot's root CA (`certs/riotgames.pem`); only the
-  host-name check is relaxed where the certificate cannot match. Verification is never disabled.
+  host-name check is relaxed where the certificate cannot match, and X.509 strict mode is off because
+  the client's certificate lacks an Authority Key Identifier. Chain and signature verification are
+  never disabled.
 - The LCU adapter allows only an allow-list of read-only `GET` endpoints (client phase, champion select
-  session); the lockfile is read, never written; the password is redacted and never stored (#14).
+  session); the lockfile is read, never written; the password is registered with the log redactor on
+  every read, kept out of reprs and errors, and never stored. Requests ignore proxy settings
+  (`trust_env=False`), so the credential never leaves the machine. A server whose certificate is not
+  signed by Riot's CA is refused and reported (tested against real TLS servers with `trustme`).
 - Everything from these APIs is untrusted data: escaped in the UI, delimited in prompts, never used in
   file paths or commands. RIOT_POLICY rules (no memory access, no automation, no hidden information)
   are enforced by guardrail tests.

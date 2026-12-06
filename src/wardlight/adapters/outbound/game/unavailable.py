@@ -1,12 +1,4 @@
-"""Stand-ins that report "not running" until the LCU (#14) and Live Client (#13) adapters exist."""
-
-
-class NoClient:
-    """No League client: the watcher stays IDLE."""
-
-    async def gameflow_phase(self) -> str | None:
-        """Always unreachable."""
-        return None
+"""Stand-in that reports "no game running" until the Live Client adapter (#13) exists."""
 
 
 class NoLiveGame:

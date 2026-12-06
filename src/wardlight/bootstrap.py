@@ -14,7 +14,8 @@ from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.ddragon.client import DataDragon
-from wardlight.adapters.outbound.game.unavailable import NoClient, NoLiveGame
+from wardlight.adapters.outbound.game.unavailable import NoLiveGame
+from wardlight.adapters.outbound.lcu.client import LcuClient
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
 from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
@@ -118,8 +119,14 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
     catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
     bus = EventBus()
-    # The LCU (#14) and Live Client (#13) adapters replace these stand-ins.
-    watcher = GameWatcher(NoClient(), NoLiveGame(), bus)
+    lcu = LcuClient(
+        settings.lcu_lockfile,
+        ca_path=settings.riot_ca_path,
+        on_secret_seen=redactor.add,
+        host=settings.lcu_host,
+    )
+    # The Live Client adapter (#13) replaces NoLiveGame.
+    watcher = GameWatcher(lcu, NoLiveGame(), bus)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -131,6 +138,7 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
         with suppress(asyncio.CancelledError):
             await watching
         await bus.stop()
+        await lcu.aclose()
         await http.aclose()
         await storage.database.dispose()
 
