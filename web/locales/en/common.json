@@ -117,6 +117,41 @@
       "saved": "Saved.",
       "removed": "Removed.",
       "failed": "Not saved: {{reason}}"
+    },
+    "developer": {
+      "title": "Developer",
+      "summary": "Record games, replay them and prepare anonymized fixtures",
+      "recorder": {
+        "label": "Record games",
+        "loading": "Checking whether games are recorded…",
+        "error": "Could not read the recording setting.",
+        "forced": "Turned on by WARDLIGHT_RECORD_GAMES: every game is recorded.",
+        "recording": "Recording {{file}} since {{since}}.",
+        "waiting": "On: the next game is recorded from champion select to the end of post-game.",
+        "off": "Off. When on, each game is saved in the data folder's recordings (player names included; anonymize before sharing)."
+      },
+      "recordings": {
+        "title": "Recordings",
+        "empty": "No recordings yet. Turn on Record games and play a game.",
+        "error": "The recordings could not be loaded.",
+        "anonymized": "anonymized",
+        "replay": "Replay",
+        "anonymize": "Anonymize",
+        "delete": "Delete",
+        "confirmDelete": "Delete for good?"
+      },
+      "replay": {
+        "speed": "Replay speed",
+        "speeds": {
+          "1x": "1×",
+          "10x": "10×",
+          "instant": "Instant"
+        },
+        "running": "Replaying {{file}}",
+        "finished": "finished",
+        "stop": "Stop replay",
+        "at": "at {{speed}}"
+      }
     }
   },
   "riotKeyBanner": {

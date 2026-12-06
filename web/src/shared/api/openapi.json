@@ -94,6 +94,180 @@
         "title": "IconKind",
         "type": "string"
       },
+      "RecorderIn": {
+        "description": "Turn recording on or off.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "RecorderIn",
+        "type": "object"
+      },
+      "RecorderOut": {
+        "description": "Whether games are recorded.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recording being written",
+            "title": "File Name"
+          },
+          "forced": {
+            "description": "Turned on by WARDLIGHT_RECORD_GAMES; the UI cannot turn it off",
+            "title": "Forced",
+            "type": "boolean"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "required": [
+          "enabled",
+          "forced",
+          "file_name",
+          "since"
+        ],
+        "title": "RecorderOut",
+        "type": "object"
+      },
+      "RecordingOut": {
+        "description": "A recorded game.",
+        "properties": {
+          "anonymized": {
+            "title": "Anonymized",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_s": {
+            "title": "Duration S",
+            "type": "number"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "file_name",
+          "created_at",
+          "duration_s",
+          "size_bytes",
+          "anonymized"
+        ],
+        "title": "RecordingOut",
+        "type": "object"
+      },
+      "ReplayIn": {
+        "description": "Replay an indexed recording.",
+        "properties": {
+          "file_name": {
+            "pattern": "^[A-Za-z0-9_.-]{1,96}\\.jsonl\\.gz$",
+            "title": "File Name",
+            "type": "string"
+          },
+          "speed": {
+            "$ref": "#/components/schemas/ReplaySpeed",
+            "default": "1x"
+          }
+        },
+        "required": [
+          "file_name"
+        ],
+        "title": "ReplayIn",
+        "type": "object"
+      },
+      "ReplayOut": {
+        "description": "The running replay (`active` false when none runs).",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "duration_s": {
+            "default": 0.0,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "finished": {
+            "default": false,
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "position_s": {
+            "default": 0.0,
+            "title": "Position S",
+            "type": "number"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReplaySpeed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "ReplayOut",
+        "type": "object"
+      },
+      "ReplaySpeed": {
+        "description": "How fast a replay runs: real time, ten times faster, or one poll per sample.",
+        "enum": [
+          "1x",
+          "10x",
+          "instant"
+        ],
+        "title": "ReplaySpeed",
+        "type": "string"
+      },
       "RiotKeyOut": {
         "description": "What the UI shows about the Riot API key (never the key).",
         "properties": {
@@ -380,6 +554,249 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/recorder": {
+      "get": {
+        "operationId": "getRecorder",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Recorder",
+        "tags": [
+          "recordings"
+        ]
+      },
+      "put": {
+        "operationId": "setRecorder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecorderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Recorder",
+        "tags": [
+          "recordings"
+        ]
+      }
+    },
+    "/api/recordings": {
+      "get": {
+        "operationId": "listRecordings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingOut"
+                  },
+                  "title": "Response Listrecordings",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Recordings",
+        "tags": [
+          "recordings"
+        ]
+      }
+    },
+    "/api/recordings/{file_name}": {
+      "delete": {
+        "operationId": "deleteRecording",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_.-]{1,96}\\.jsonl\\.gz$",
+              "title": "File Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "recordings"
+        ]
+      }
+    },
+    "/api/recordings/{file_name}/anonymize": {
+      "post": {
+        "operationId": "anonymizeRecording",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_.-]{1,96}\\.jsonl\\.gz$",
+              "title": "File Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Anonymize",
+        "tags": [
+          "recordings"
+        ]
+      }
+    },
+    "/api/replay": {
+      "delete": {
+        "operationId": "stopReplay",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Replay",
+        "tags": [
+          "recordings"
+        ]
+      },
+      "get": {
+        "operationId": "getReplay",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Replay",
+        "tags": [
+          "recordings"
+        ]
+      },
+      "post": {
+        "operationId": "startReplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Replay",
+        "tags": [
+          "recordings"
         ]
       }
     },
