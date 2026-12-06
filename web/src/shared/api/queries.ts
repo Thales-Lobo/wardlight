@@ -9,11 +9,18 @@ export type SecretStatus = components["schemas"]["SecretStatusOut"];
 export type SecretName = SecretStatus["name"];
 export type RiotKey = components["schemas"]["RiotKeyOut"];
 export type RiotKeyState = RiotKey["state"];
+export type Recorder = components["schemas"]["RecorderOut"];
+export type Recording = components["schemas"]["RecordingOut"];
+export type Replay = components["schemas"]["ReplayOut"];
+export type ReplaySpeed = components["schemas"]["ReplaySpeed"];
 
 export const queryKeys = {
   health: ["health"] as const,
   secrets: ["secrets"] as const,
   riotKey: ["riot-key"] as const,
+  recorder: ["recorder"] as const,
+  recordings: ["recordings"] as const,
+  replay: ["replay"] as const,
 };
 
 /** Backend liveness, version and runtime mode. */
@@ -122,6 +129,127 @@ export function useCheckRiotKey() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.riotKey, data);
+    },
+  });
+}
+
+/** Whether games are recorded, and the file being written. */
+export function useRecorder() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.recorder,
+    queryFn: async (): Promise<Recorder> => {
+      const { data, error, response } = await api.GET("/api/recorder");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    refetchInterval: 5_000,
+  });
+}
+
+/** Turn recording on or off. */
+export function useSetRecorder() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (enabled: boolean): Promise<Recorder> => {
+      const { data, error, response } = await api.PUT("/api/recorder", { body: { enabled } });
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.recorder, data);
+    },
+  });
+}
+
+/** Recorded games, newest first. */
+export function useRecordings() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.recordings,
+    queryFn: async (): Promise<Recording[]> => {
+      const { data, error, response } = await api.GET("/api/recordings");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    refetchInterval: 10_000,
+  });
+}
+
+/** Write an anonymized copy of a recording. */
+export function useAnonymizeRecording() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (fileName: string): Promise<Recording> => {
+      const { data, error, response } = await api.POST("/api/recordings/{file_name}/anonymize", {
+        params: { path: { file_name: fileName } },
+      });
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.recordings }),
+  });
+}
+
+/** Delete a recording file. */
+export function useDeleteRecording() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (fileName: string): Promise<void> => {
+      const { error, response } = await api.DELETE("/api/recordings/{file_name}", {
+        params: { path: { file_name: fileName } },
+      });
+      if (!response.ok) throw new ApiError(response.status, detailOf(error, response.status));
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.recordings }),
+  });
+}
+
+/** The running replay; polled every second while one runs. */
+export function useReplay() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.replay,
+    queryFn: async (): Promise<Replay> => {
+      const { data, error, response } = await api.GET("/api/replay");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    refetchInterval: (query) => (query.state.data?.active === true ? 1_000 : 10_000),
+  });
+}
+
+/** Start replaying a recording. */
+export function useStartReplay() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { file_name: string; speed: ReplaySpeed }): Promise<Replay> => {
+      const { data, error, response } = await api.POST("/api/replay", { body });
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.replay, data);
+    },
+  });
+}
+
+/** Stop the replay and go back to the real game. */
+export function useStopReplay() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<Replay> => {
+      const { data, error, response } = await api.DELETE("/api/replay");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.replay, data);
     },
   });
 }

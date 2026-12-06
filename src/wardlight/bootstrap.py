@@ -16,6 +16,7 @@ from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.ddragon.client import DataDragon
 from wardlight.adapters.outbound.lcu.client import LcuClient
 from wardlight.adapters.outbound.live_client.client import LiveClient
+from wardlight.adapters.outbound.recording.folder import RecordingFolder
 from wardlight.adapters.outbound.riot_api.client import RiotApiClient
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
@@ -29,8 +30,11 @@ from wardlight.adapters.outbound.storage.repositories import (
 )
 from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
+from wardlight.application.events import PhaseChanged
 from wardlight.application.health import GetHealth
 from wardlight.application.ports.secrets import SecretBackend
+from wardlight.application.recording import GameRecorder, Recordings
+from wardlight.application.replay import GameSources, ReplayService
 from wardlight.application.riot import RiotGateway
 from wardlight.application.secrets import SecretStore
 from wardlight.application.watcher import GameWatcher
@@ -126,19 +130,36 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     )
     riot = RiotGateway(riot_api, secrets, storage.accounts)
     bus = EventBus()
+    folder = RecordingFolder(settings.data_dir)
+    recorder = GameRecorder(
+        folder,
+        storage.recordings,
+        storage.settings,
+        app_version=__version__,
+        poll_interval_s=settings.poll_interval_s,
+        forced=settings.record_games,
+    )
     lcu = LcuClient(
         settings.lcu_lockfile,
         ca_path=settings.riot_ca_path,
         on_secret_seen=redactor.add,
         host=settings.lcu_host,
+        sink=recorder,
     )
-    live = LiveClient(settings.live_client_url, ca_path=settings.riot_ca_path)
-    watcher = GameWatcher(lcu, live, bus, interval_s=settings.poll_interval_s)
+    live = LiveClient(settings.live_client_url, ca_path=settings.riot_ca_path, sink=recorder)
+    sources = GameSources(lcu, live)
+    watcher = GameWatcher(sources, sources, bus, interval_s=settings.poll_interval_s)
+    recordings = Recordings(folder, storage.recordings)
+    replay = ReplayService(sources, folder, recordings, recorder, watcher)
+    bus.subscribe(PhaseChanged, recorder.on_phase)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(storage.database.migrate)
+        await recorder.load()
         await bus.start()
+        if settings.replay_file is not None:
+            await replay.start_file(settings.replay_file, settings.replay_speed)
         watching = asyncio.create_task(watcher.run(), name="game-watcher")
         checking = asyncio.create_task(riot.check_key(), name="riot-key-check")
         yield
@@ -146,6 +167,7 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+        await recorder.close()
         await bus.stop()
         await lcu.aclose()
         await live.aclose()
@@ -161,6 +183,9 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
             current_phase=lambda: watcher.phase,
             catalog=catalog,
             riot=riot,
+            recorder=recorder,
+            recordings=recordings,
+            replay=replay,
         ),
         version=__version__,
         policy=build_security_policy(settings),

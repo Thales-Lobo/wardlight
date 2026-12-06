@@ -97,3 +97,51 @@ def test_announce_writes_ready_line() -> None:
     line = stream.getvalue()
     assert line.startswith(serving.READY_PREFIX)
     assert json.loads(line.removeprefix(serving.READY_PREFIX)) == {"port": 43210}
+
+
+SYNTHETIC = (
+    Path(__file__).resolve().parents[2] / "fixtures" / "recordings" / "synthetic_game.jsonl.gz"
+)
+
+
+class FakeServer:
+    def run(self, sockets: list[object]) -> None:
+        for sock in sockets:
+            sock.close()  # type: ignore[attr-defined]
+
+
+def test_record_and_replay_run_the_server_in_their_mode(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started: list[Settings] = []
+
+    def factory(chosen: Settings):
+        started.append(chosen)
+        return build_application(chosen, {})
+
+    monkeypatch.setattr(serving, "make_server", lambda api, on_ready: FakeServer())
+    cli = build_cli(factory, settings_factory=lambda: settings)
+    assert runner.invoke(cli, ["record", "--port", "0"]).exit_code == 0
+    replayed = runner.invoke(cli, ["replay", str(SYNTHETIC), "--speed", "10x", "--port", "0"])
+    assert replayed.exit_code == 0, replayed.output
+    recording, replaying = started
+    assert recording.record_games is True
+    assert (replaying.replay_file, replaying.replay_speed) == (SYNTHETIC, "10x")
+    missing = runner.invoke(cli, ["replay", "no-such-file.jsonl.gz"])
+    assert missing.exit_code != 0
+
+
+def test_anonymize_writes_a_copy(settings: Settings, tmp_path: Path) -> None:
+    calls: list[tuple[Path, Path]] = []
+
+    def anonymizer(source: Path, target: Path) -> int:
+        calls.append((source, target))
+        return 42
+
+    cli = build_cli(build_application, settings_factory=lambda: settings, anonymizer=anonymizer)
+    result = runner.invoke(cli, ["anonymize", str(SYNTHETIC), str(tmp_path / "copy.jsonl.gz")])
+    assert result.exit_code == 0
+    assert "42 bytes" in result.stdout
+    assert calls == [(SYNTHETIC, tmp_path / "copy.jsonl.gz")]
+    without = runner.invoke(cli_for(settings), ["anonymize", str(SYNTHETIC), str(tmp_path / "x")])
+    assert without.exit_code != 0

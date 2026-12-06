@@ -301,3 +301,77 @@ async def test_only_allow_listed_gets_are_ever_sent() -> None:
 
 def test_adapter_code_has_no_write_path() -> None:
     assert_no_write_path(Path(live_client.__file__).parent)
+
+
+# --- recording
+
+
+class Sink:
+    def __init__(self, active: bool = True) -> None:
+        self.active = active
+        self.samples: list[tuple[str, object | None, str | None]] = []
+
+    def record(
+        self, source: object, endpoint: str, data: object | None, error: str | None = None
+    ) -> None:
+        self.samples.append((endpoint, data, error))
+
+
+def recording(handler: Callable[[httpx2.Request], httpx2.Response], sink: Sink) -> LiveClient:
+    return LiveClient(
+        "https://127.0.0.1:2999", ca_path=CA, transport=httpx2.MockTransport(handler), sink=sink
+    )
+
+
+async def test_while_recording_raw_payloads_and_the_spec_once_per_game_are_sent() -> None:
+    answers = iter([GAME, GAME, None, GAME])
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/swagger/v3/openapi.json":
+            return httpx2.Response(200, json={"openapi": "3.0.0"})
+        payload = next(answers)
+        return httpx2.Response(404) if payload is None else httpx2.Response(200, json=payload)
+
+    sink = Sink()
+    client = recording(handler, sink)
+    for _ in range(4):
+        await client.snapshot()
+    assert [(endpoint, error) for endpoint, _, error in sink.samples] == [
+        ("allgamedata", None),
+        ("openapi", None),
+        ("allgamedata", None),
+        ("allgamedata", "no game"),
+        ("allgamedata", None),
+        ("openapi", None),  # a new game: captured again
+    ]
+    assert sink.samples[0][1] == GAME
+    await client.aclose()
+
+
+async def test_failures_are_recorded_and_a_missing_spec_does_not_stop_the_game() -> None:
+    game_answers = iter([httpx2.Response(503), httpx2.Response(200, json=GAME)])
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/swagger/v3/openapi.json":
+            raise httpx2.ReadTimeout("slow", request=request)
+        return next(game_answers)
+
+    sink = Sink()
+    client = recording(handler, sink)
+    with pytest.raises(SourceUnavailableError):
+        await client.snapshot()
+    assert await client.snapshot() is not None
+    assert [(endpoint, error) for endpoint, _, error in sink.samples] == [
+        ("allgamedata", "SourceUnavailableError"),
+        ("allgamedata", None),
+        ("openapi", "SourceUnavailableError"),
+    ]
+    await client.aclose()
+
+
+async def test_nothing_is_sent_while_recording_is_off() -> None:
+    sink = Sink(active=False)
+    client = recording(lambda _: httpx2.Response(200, json=GAME), sink)
+    await client.snapshot()
+    assert sink.samples == []
+    await client.aclose()

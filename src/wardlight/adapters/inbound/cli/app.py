@@ -14,8 +14,12 @@ from pydantic import SecretStr
 from wardlight import __version__
 from wardlight.adapters.inbound.cli import serve as serving
 from wardlight.config import Settings
+from wardlight.domain.recording import ReplaySpeed
 
 _HEALTH_OK = 200
+HostOption = Annotated[str | None, typer.Option(help="Bind address (default from settings).")]
+PortOption = Annotated[int | None, typer.Option(help="Port; 0 picks a free one.")]
+TokenOption = Annotated[bool, typer.Option(help="Read the API token from the first line of stdin.")]
 
 
 class ApplicationHandle(Protocol):
@@ -32,12 +36,15 @@ class ApplicationHandle(Protocol):
 
 
 AppFactory = Callable[[Settings], ApplicationHandle]
+Anonymizer = Callable[[Path, Path], int]
+"""Writes an anonymized copy of a recording; returns its size (wired by the entry point)."""
 
 
 def build_cli(
     app_factory: AppFactory,
     settings_factory: Callable[[], Settings] = Settings,
     http_transport: httpx2.BaseTransport | None = None,
+    anonymizer: Anonymizer | None = None,
 ) -> typer.Typer:
     """Build the CLI around an application factory (and an HTTP transport, for tests)."""
     cli = typer.Typer(
@@ -52,36 +59,7 @@ def build_cli(
         """Print the version."""
         typer.echo(__version__)
 
-    @cli.command()
-    def serve(
-        *,
-        host: Annotated[
-            str | None, typer.Option(help="Bind address (default from settings).")
-        ] = None,
-        port: Annotated[int | None, typer.Option(help="Port; 0 picks a free one.")] = None,
-        token_stdin: Annotated[
-            bool, typer.Option(help="Read the API token from the first line of stdin.")
-        ] = False,
-    ) -> None:
-        """Run the backend (HTTP API, background tasks, web app if built)."""
-        settings = settings_factory()
-        update: dict[str, object] = {}
-        if token_stdin:
-            try:
-                update["api_token"] = SecretStr(serving.read_token(sys.stdin))
-            except serving.TokenError as exc:
-                raise typer.BadParameter(str(exc), param_hint="--token-stdin") from exc
-        settings = settings.model_copy(update=update)
-        bind_host = host or settings.host
-        sock = serving.bind_socket(bind_host, settings.port if port is None else port)
-        actual_port = int(sock.getsockname()[1])
-        settings = settings.model_copy(update={"port": actual_port})
-        application = app_factory(settings)
-        application.prepare_runtime()
-        server = serving.make_server(
-            application.api, on_ready=lambda: serving.announce(actual_port, sys.stdout)
-        )
-        server.run(sockets=[sock])
+    _add_server_commands(cli, app_factory, settings_factory, anonymizer)
 
     @cli.command()
     def healthcheck(
@@ -120,3 +98,75 @@ def build_cli(
         typer.echo(f"wrote {output}")
 
     return cli
+
+
+def _add_server_commands(
+    cli: typer.Typer,
+    app_factory: AppFactory,
+    settings_factory: Callable[[], Settings],
+    anonymizer: Anonymizer | None,
+) -> None:
+    """`serve`, `record`, `replay` and `anonymize`: the backend in its run modes."""
+
+    def run_server(
+        update: dict[str, object], host: str | None, port: int | None, *, token_stdin: bool
+    ) -> None:
+        settings = settings_factory()
+        if token_stdin:
+            try:
+                update["api_token"] = SecretStr(serving.read_token(sys.stdin))
+            except serving.TokenError as exc:
+                raise typer.BadParameter(str(exc), param_hint="--token-stdin") from exc
+        settings = settings.model_copy(update=update)
+        bind_host = host or settings.host
+        sock = serving.bind_socket(bind_host, settings.port if port is None else port)
+        actual_port = int(sock.getsockname()[1])
+        settings = settings.model_copy(update={"port": actual_port})
+        application = app_factory(settings)
+        application.prepare_runtime()
+        server = serving.make_server(
+            application.api, on_ready=lambda: serving.announce(actual_port, sys.stdout)
+        )
+        server.run(sockets=[sock])
+
+    @cli.command()
+    def serve(
+        *,
+        host: HostOption = None,
+        port: PortOption = None,
+        token_stdin: TokenOption = False,
+    ) -> None:
+        """Run the backend (HTTP API, background tasks, web app if built)."""
+        run_server({}, host, port, token_stdin=token_stdin)
+
+    @cli.command()
+    def record(*, host: HostOption = None, port: PortOption = None) -> None:
+        """Run the backend and record every game (files in the data folder's recordings/)."""
+        run_server({"record_games": True}, host, port, token_stdin=False)
+
+    @cli.command()
+    def replay(
+        recording: Annotated[
+            Path, typer.Argument(exists=True, dir_okay=False, help="A .jsonl.gz recording.")
+        ],
+        *,
+        speed: Annotated[ReplaySpeed, typer.Option(help="1x, 10x or instant.")] = (
+            ReplaySpeed.REAL_TIME
+        ),
+        host: HostOption = None,
+        port: PortOption = None,
+    ) -> None:
+        """Run the backend on a recorded game instead of the real one (no game needed)."""
+        update: dict[str, object] = {"replay_file": recording, "replay_speed": speed}
+        run_server(update, host, port, token_stdin=False)
+
+    @cli.command()
+    def anonymize(
+        recording: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+        output: Annotated[Path, typer.Argument(help="Where to write the anonymized copy.")],
+    ) -> None:
+        """Write an anonymized copy of a recording (for fixtures and bug reports)."""
+        if anonymizer is None:
+            raise typer.BadParameter("anonymizing is not available in this build")
+        size = anonymizer(recording, output)
+        typer.echo(f"wrote {output} ({size} bytes)")

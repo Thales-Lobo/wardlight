@@ -72,6 +72,94 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/recorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Recorder */
+    get: operations["getRecorder"];
+    /** Set Recorder */
+    put: operations["setRecorder"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/recordings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Recordings */
+    get: operations["listRecordings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/recordings/{file_name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete */
+    delete: operations["deleteRecording"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/recordings/{file_name}/anonymize": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Anonymize */
+    post: operations["anonymizeRecording"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/replay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Replay */
+    get: operations["getReplay"];
+    put?: never;
+    /** Start Replay */
+    post: operations["startReplay"];
+    /** Stop Replay */
+    delete: operations["stopReplay"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/riot/key": {
     parameters: {
       query?: never;
@@ -191,6 +279,95 @@ export interface components {
      * @enum {string}
      */
     IconKind: "champion" | "item" | "spell" | "rune";
+    /**
+     * RecorderIn
+     * @description Turn recording on or off.
+     */
+    RecorderIn: {
+      /** Enabled */
+      enabled: boolean;
+    };
+    /**
+     * RecorderOut
+     * @description Whether games are recorded.
+     */
+    RecorderOut: {
+      /** Enabled */
+      enabled: boolean;
+      /**
+       * File Name
+       * @description The recording being written
+       */
+      file_name: string | null;
+      /**
+       * Forced
+       * @description Turned on by WARDLIGHT_RECORD_GAMES; the UI cannot turn it off
+       */
+      forced: boolean;
+      /** Since */
+      since: string | null;
+    };
+    /**
+     * RecordingOut
+     * @description A recorded game.
+     */
+    RecordingOut: {
+      /** Anonymized */
+      anonymized: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration S */
+      duration_s: number;
+      /** File Name */
+      file_name: string;
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /**
+     * ReplayIn
+     * @description Replay an indexed recording.
+     */
+    ReplayIn: {
+      /** File Name */
+      file_name: string;
+      /** @default 1x */
+      speed: components["schemas"]["ReplaySpeed"];
+    };
+    /**
+     * ReplayOut
+     * @description The running replay (`active` false when none runs).
+     */
+    ReplayOut: {
+      /** Active */
+      active: boolean;
+      /**
+       * Duration S
+       * @default 0
+       */
+      duration_s: number;
+      /** File Name */
+      file_name?: string | null;
+      /**
+       * Finished
+       * @default false
+       */
+      finished: boolean;
+      /**
+       * Position S
+       * @default 0
+       */
+      position_s: number;
+      speed?: components["schemas"]["ReplaySpeed"] | null;
+    };
+    /**
+     * ReplaySpeed
+     * @description How fast a replay runs: real time, ten times faster, or one poll per sample.
+     * @enum {string}
+     */
+    ReplaySpeed: "1x" | "10x" | "instant";
     /**
      * RiotKeyOut
      * @description What the UI shows about the Riot API key (never the key).
@@ -364,6 +541,212 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HealthOut"];
+        };
+      };
+    };
+  };
+  getRecorder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecorderOut"];
+        };
+      };
+    };
+  };
+  setRecorder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecorderIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecorderOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listRecordings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecordingOut"][];
+        };
+      };
+    };
+  };
+  deleteRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        file_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  anonymizeRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        file_name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecordingOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getReplay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayOut"];
+        };
+      };
+    };
+  };
+  startReplay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplayIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stopReplay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReplayOut"];
         };
       };
     };

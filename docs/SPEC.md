@@ -186,6 +186,12 @@ presets per runtime mode. The data directory is never inside the repository.
 - Replay plays a recording at 1×, 10× or instantly through the same ports as a real game. This is how
   the app is developed and tested without the game. Fixtures are anonymized.
   Format: [`ARCHITECTURE.md`](ARCHITECTURE.md#12-recording-format-v1).
+- Implemented (#16): Settings > Developer (collapsed) has "Record games" (one file per game, from
+  champion select to the end of post-game, in the data folder's `recordings/`), the recordings with
+  Replay (1×, 10×, instant), Anonymize and Delete, and the running replay with Stop. Development:
+  `wardlight record`, `wardlight replay FILE --speed 10x`, `wardlight anonymize IN OUT`;
+  `WARDLIGHT_RECORD_GAMES`, `WARDLIGHT_REPLAY_FILE` and `WARDLIGHT_REPLAY_SPEED` do the same in
+  Docker. Local recordings keep in-game player names; anonymize before sharing one.
 
 ## 6. Game lifecycle
 

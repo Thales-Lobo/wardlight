@@ -63,6 +63,7 @@ def make(
     tmp_path: Path,
     handler: Callable[[httpx2.Request], httpx2.Response] = lcu_api,
     lockfile: str | None = LOCKFILE,
+    sink: Sink | None = None,
 ) -> tuple[LcuClient, Recorder, list[str], Path]:
     path = tmp_path / "lockfile"
     if lockfile is not None:
@@ -70,7 +71,11 @@ def make(
     recorder = Recorder(handler)
     seen: list[str] = []
     client = LcuClient(
-        path, ca_path=CA, on_secret_seen=seen.append, transport=httpx2.MockTransport(recorder)
+        path,
+        ca_path=CA,
+        on_secret_seen=seen.append,
+        transport=httpx2.MockTransport(recorder),
+        sink=sink,
     )
     return client, recorder, seen, path
 
@@ -288,3 +293,48 @@ async def test_the_lockfile_is_never_changed(tmp_path: Path) -> None:
     await client.champ_select()
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
     await client.aclose()
+
+
+# --- recording (docs/RIOT_POLICY.md rule 7: identities never reach a recording)
+
+
+class Sink:
+    active = True
+
+    def __init__(self) -> None:
+        self.samples: list[tuple[str, object | None, str | None]] = []
+
+    def record(
+        self, source: object, endpoint: str, data: object | None, error: str | None = None
+    ) -> None:
+        self.samples.append((endpoint, data, error))
+
+
+async def test_recorded_sessions_keep_only_the_allow_listed_fields(tmp_path: Path) -> None:
+    sink = Sink()
+    client, _, _, _ = make(tmp_path, sink=sink)
+    assert await client.gameflow_phase() == "ChampSelect"
+    session = await client.champ_select()
+    phase, recorded = sink.samples
+    assert phase == ("gameflow-phase", "ChampSelect", None)
+    endpoint, data, error = recorded
+    assert (endpoint, error) == ("champ-select-session", None)
+    dumped = json.dumps(data).lower()
+    assert "canary" not in dumped
+    assert not any(field.lower() in dumped for field in IDENTITY_FIELDS)
+    assert to_champ_select(data) == session  # a replay maps it to the same session
+    await client.aclose()
+
+
+async def test_failures_and_absences_are_recorded(tmp_path: Path) -> None:
+    sink = Sink()
+    failing, _, _, _ = make(tmp_path, handler=lambda _: httpx2.Response(500), sink=sink)
+    with pytest.raises(SourceUnavailableError):
+        await failing.gameflow_phase()
+    (tmp_path / "lockfile").unlink()  # the client closed
+    assert await failing.champ_select() is None
+    assert sink.samples == [
+        ("gameflow-phase", None, "SourceUnavailableError"),
+        ("champ-select-session", None, "no answer"),
+    ]
+    await failing.aclose()
