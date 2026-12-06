@@ -91,3 +91,14 @@ def test_only_one_writable_backend() -> None:
     b = FakeBackend(SecretSource.CREDENTIAL_MANAGER, writable=True, values={})
     with pytest.raises(ValueError, match="at most one"):
         SecretStore([a, b], on_secret_seen=lambda _: None)
+
+
+def test_a_fingerprint_tells_keys_apart_without_revealing_them() -> None:
+    store, _, _ = make(stored={"riot_api_key": RIOT_KEY})
+    first = store.fingerprint(SecretName.RIOT_API_KEY)
+    assert first is not None
+    assert RIOT_KEY not in first
+    assert store.fingerprint(SecretName.RIOT_API_KEY) == first
+    store.set(SecretName.RIOT_API_KEY, OTHER_KEY)
+    assert store.fingerprint(SecretName.RIOT_API_KEY) not in {None, first}
+    assert store.fingerprint(SecretName.OPENAI_API_KEY) is None

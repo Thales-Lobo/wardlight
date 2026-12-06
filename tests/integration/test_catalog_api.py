@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from tests.unit.application.test_catalog_service import FakeSource
+from tests.unit.application.test_riot_gateway import make as make_riot
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.application.bus import EventBus
@@ -23,6 +24,7 @@ def client_for(source: FakeSource) -> TestClient:
         bus=EventBus(),
         current_phase=lambda: GamePhase.IDLE,
         catalog=CatalogService(source),
+        riot=make_riot(key=None)[0],
     )
     policy = SecurityPolicy(allowed_hosts=LOCAL, allowed_origins=frozenset())
     return TestClient(create_api(deps, version="1.0.0", policy=policy), base_url="http://127.0.0.1")

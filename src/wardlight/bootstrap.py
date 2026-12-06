@@ -16,6 +16,7 @@ from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.ddragon.client import DataDragon
 from wardlight.adapters.outbound.lcu.client import LcuClient
 from wardlight.adapters.outbound.live_client.client import LiveClient
+from wardlight.adapters.outbound.riot_api.client import RiotApiClient
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
 from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
@@ -30,9 +31,11 @@ from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
 from wardlight.application.ports.secrets import SecretBackend
+from wardlight.application.riot import RiotGateway
 from wardlight.application.secrets import SecretStore
 from wardlight.application.watcher import GameWatcher
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
+from wardlight.domain.secrets import SecretName
 from wardlight.logging_config import SecretRedactor, configure_logging
 
 
@@ -118,6 +121,10 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     storage = build_storage(settings)
     http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
     catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
+    riot_api = RiotApiClient(
+        http, key=lambda: asyncio.to_thread(secrets.get, SecretName.RIOT_API_KEY)
+    )
+    riot = RiotGateway(riot_api, secrets, storage.accounts)
     bus = EventBus()
     lcu = LcuClient(
         settings.lcu_lockfile,
@@ -133,10 +140,12 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
         await asyncio.to_thread(storage.database.migrate)
         await bus.start()
         watching = asyncio.create_task(watcher.run(), name="game-watcher")
+        checking = asyncio.create_task(riot.check_key(), name="riot-key-check")
         yield
-        watching.cancel()
-        with suppress(asyncio.CancelledError):
-            await watching
+        for task in (watching, checking):
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
         await bus.stop()
         await lcu.aclose()
         await live.aclose()
@@ -151,6 +160,7 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
             bus=bus,
             current_phase=lambda: watcher.phase,
             catalog=catalog,
+            riot=riot,
         ),
         version=__version__,
         policy=build_security_policy(settings),
