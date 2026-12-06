@@ -86,7 +86,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
 - `uv run poe fmt`: format and autofix. `uv run poe audit`: vulnerability audit (needs network).
 - `uv run wardlight serve`: backend on `http://127.0.0.1:8765` (`--port 0 --token-stdin`: desktop
   handshake); `record` records games; `replay FILE [--speed 10x]` needs no game (try the fixture
-  `tests/fixtures/recordings/synthetic_game.jsonl.gz`); `anonymize IN OUT`; `openapi <file>`.
+  `tests/fixtures/recordings/synthetic_game.jsonl.gz`); `anonymize`; `doctor [--probe]`; `openapi`.
 - Desktop: `uv sync --group desktop && uv run poe sidecar` builds the sidecar; CI builds the installer
   (artifact `wardlight-windows-installer`); smoke test and steps in `docs/DEPLOYMENT.md` §1.
 - `docker compose up -d --build`: app (+ Ollama with `COMPOSE_PROFILES=local-llm`) at

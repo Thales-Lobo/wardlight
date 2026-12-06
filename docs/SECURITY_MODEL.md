@@ -109,6 +109,7 @@ flowchart LR
 | Token theft | token only on stdin and in the webview (Tauri command), never in argv, env, URLs or logs |
 | SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); at most 4 streams per client (`429` above); 15 s heartbeats and a 30 s send timeout |
 | Error leaks | generic error bodies; stack traces only in logs |
+| Metrics and diagnostics | `/metrics` is off by default and, when on, sits under the same host, origin and token rules as `/api`; doctor results say whether a key is set, never its value; the live probe only opens and closes TCP connections |
 
 ### Recordings
 

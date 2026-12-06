@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#16 done; doctor and System page next).
+Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#17 done; `wardlight setup` next).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 ✓ · #12 ✓ · #16 ✓ · #17 · #18 · #33 |
+| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 ✓ · #12 ✓ · #16 ✓ · #17 ✓ · #18 · #33 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -79,12 +79,14 @@ the #12 Riot API adapter (PR #76: sliding-log rate limits per routing value and 
 raw matches and timelines, `RiotGateway` key state, System page card and renew-key banner), and #16
 recorder and replay (one file per game, LCU samples through the allow-list, the game's spec once per
 game, replay at 1×/10×/instant through `GameSources`, anonymizer, Settings > Developer, CLI
-`record`/`replay`/`anonymize`, synthetic anonymized game fixture).
+`record`/`replay`/`anonymize`, synthetic anonymized game fixture; PR #77), and #17 doctor and System
+page (seven checks with fixes, live probe, runtime figures, optional `/metrics`, `wardlight
+doctor`).
 Dependabot security updates #64 and #65 merged.
 
 Notes for the next issues (design already decided in the docs):
 
-- Next: #17 doctor and System page, #18 `wardlight setup`, #33 tray status and Pause.
+- Next: #18 `wardlight setup`, then #33 tray status and Pause.
 - Unverified until a real game (R4): the game's certificate names `127.0.0.1` (the host-name check
   stays on there; the error says "does not name this host" otherwise), and the event names use the
   same form of the Riot ID as the player list.
@@ -131,7 +133,7 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-1. #17 doctor and System page, #18 `wardlight setup`, #33 tray status and Pause, each with its own
-   PR (maintainer order, 2026-12-06).
+1. #18 `wardlight setup`, then #33 tray status and Pause, each with its own PR (maintainer order,
+   2026-12-06).
 2. Close M1: a real game recorded (R4), the end-of-milestone docs refresh and dependency pass, then
    ask the maintainer before merging the release PR (#31), which publishes the first release.

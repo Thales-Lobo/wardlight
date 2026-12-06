@@ -286,6 +286,15 @@ Every failure comes with a concrete fix. **Live probe**: with a game running, tr
 (`127.0.0.1`, `host.docker.internal`, the Windows host IP) and reports which works. Runtime metrics
 ([`TESTING.md`](TESTING.md#7-runtime-metrics)). Same checks from `wardlight doctor` for development.
 
+Implemented (#17): the System page runs the checks when it opens ("Run again" repeats them): League
+client (lockfile, API), game, Riot API key, Data Dragon, Ollama (`WARDLIGHT_OLLAMA_URL`), Anthropic
+key (set or not; it is validated when Claude is first used, M3) and disk space (warning below 1 GB,
+failure below 200 MB). Each result is ok, info, warning or failed, with the fix. The client and game
+checks use the watcher's last poll. "Probe routes" opens a TCP connection to the game's port 2999
+and the client's lockfile port on `127.0.0.1`, `host.docker.internal` and the default gateway (the
+Windows host from WSL in NAT mode). `wardlight doctor [--probe]` prints the same and exits 1 when a
+check fails.
+
 ## 8. LLM
 
 ### 8.1 Providers and routing

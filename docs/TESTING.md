@@ -86,3 +86,11 @@ Measured by tests marked `perf` (replay of a fixture game) and by CI size report
 The System page shows, per source, poll latency and error rate, plus event-to-UI latency, LLM latency /
 tokens / cost, app CPU and RAM, and database size. An optional Prometheus endpoint
 (`WARDLIGHT_METRICS_ENABLED=true` → `GET /metrics`, token-protected like the API) is off by default.
+
+Implemented (#17): polls, errors, last and average latency (exponential average) and the last error
+per source, kept by the watcher; CPU and resident memory of the backend (psutil); database file size
+and uptime (`GET /api/system/runtime`, the Runtime card, refreshed every 5 s). `/metrics` exposes
+`wardlight_source_polls_total`, `wardlight_source_errors_total`, `wardlight_source_latency_seconds`,
+`wardlight_process_cpu_percent`, `wardlight_process_resident_memory_bytes`,
+`wardlight_database_bytes` and `wardlight_uptime_seconds`. Event-to-UI and LLM figures join with the
+features that produce them (M3, M5).
