@@ -1,5 +1,6 @@
 import asyncio
 import os
+import socket
 from pathlib import Path
 
 import httpx2
@@ -35,11 +36,13 @@ def test_candidates_never_repeat_a_host(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 async def test_a_listening_port_connects() -> None:
-    server = await asyncio.start_server(lambda _r, w: w.close(), "127.0.0.1", 0)
-    port = server.sockets[0].getsockname()[1]
-    assert await RouteProber().connect("127.0.0.1", port) is RouteResult.CONNECTS
-    server.close()
-    await server.wait_closed()
+    # A plain listening socket: the kernel completes the handshake from the backlog, and closing
+    # it leaves no asyncio transport behind for the garbage collector to warn about.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        port = listener.getsockname()[1]
+        assert await RouteProber().connect("127.0.0.1", port) is RouteResult.CONNECTS
 
 
 async def test_a_refused_connection(monkeypatch: pytest.MonkeyPatch) -> None:
