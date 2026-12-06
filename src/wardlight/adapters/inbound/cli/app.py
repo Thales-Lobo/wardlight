@@ -113,7 +113,10 @@ def build_cli(
         """Write the OpenAPI schema (used to generate the frontend API types)."""
         schema = app_factory(settings_factory()).api.openapi()
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(schema, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        # Same bytes as JSON.stringify(schema, null, 2): release-please rewrites `info.version` in
+        # this file on the release PR, and CI checks it is unchanged when regenerated.
+        text = json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False)
+        output.write_text(text + "\n", encoding="utf-8")
         typer.echo(f"wrote {output}")
 
     return cli

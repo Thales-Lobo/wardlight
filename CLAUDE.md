@@ -120,7 +120,7 @@ Update as soon as they exist. One entry point per task (poethepoet in `pyproject
   atomic, bodies explain the why. Commit small and push often.
 - One branch per issue (`feat/…`, `fix/…`, `docs/…`, `chore/…`), PR to `main` with summary, test notes,
   checklist and linked issue; CI green (`CI / ok`); squash merge; close the issue. Never push or
-  force-push to `main`.
+  force-push to `main`. Never merge the release PR: it publishes a release; ask the maintainer.
 - Milestones and issues mirror `docs/SPEC.md` §15; labels `type:*`, `area:*`, `priority:*`, `severity:*`.
 
 ## Working with the maintainer

@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-12-05 · M0 done · current milestone: **M1 Data** (#8–#11 and #15 done; adapters next).
+Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11 and #15 done; adapters next).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -93,7 +93,6 @@ Notes for the next issues (design already decided in the docs):
 
 ### Other local, uncommitted state (all gitignored)
 
-- `.secrets/updater.key` and `.secrets/updater.password`: the updater signing key (R8).
 - `build/`: local PyInstaller build of the sidecar. `.lol-not-configured/`: empty Compose mount point.
   The scratchpad outside the repository is cleared between sessions; nothing durable lives there.
 
@@ -115,12 +114,12 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | **done** |
 | R3 | Paste the Riot development key into `.env` (`WARDLIGHT_RIOT_API_KEY`) when the agent asks | #12, #19, #23 | later |
 | R4 | Play a match with the recorder on, in mode B and with the desktop build | M1 done criteria, #23 | later |
-| R5 | Install a CI build of the desktop app on Windows (artifact `wardlight-windows-installer` of the latest `CI` run on PR #32 or `main`) and report what you see: SmartScreen, window, tray, close-to-tray, second launch, Open logs folder, uninstall keeping data | #8 | open |
+| R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | **done** (2026-12-06, CI run #85, 0.1.0): SmartScreen warning (unsigned, expected); window, five tabs with empty states, tray menu, close-to-tray, second launch, Open logs folder, System status, Compact and Settings > API keys ok. tab bar scrollbar bug: fix in progress; uninstall not tested yet |
 | R6 | Register Wardlight with Riot ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | **in progress**: personal API key applied for on 2026-11-29 (product "Wardlight", maintainer's own instance only); development key until approved |
-| R7 | Free code signing (SignPath Foundation), nothing paid. Eligibility and draft in [`CODE_SIGNING.md`](CODE_SIGNING.md). Blockers: a first public release and some history; single-maintainer teams may need SignPath's confirmation. **To do by the maintainer:** turn on MFA on GitHub if not already on; after the first releases, submit the draft at <https://signpath.org/apply> with your name and e-mail | M7 | approved, waiting for the first release |
-| R8 | Upload the updater signing key (generated in `.secrets/`, never printed) to the `release` environment and back it up: `gh secret set TAURI_SIGNING_PRIVATE_KEY --env release < .secrets/updater.key` and `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --env release < .secrets/updater.password`; then store both files in your password manager (losing them breaks updates for installed users) and delete `.secrets/` | first release (end of M1) | open |
-| R9 | Uninstall the Renovate app (ADR 0009): GitHub → Settings → Applications → Installed GitHub Apps → Renovate → Uninstall (or remove `wardlight` from its repositories) | #43 | open |
-| R10 | Limit issue creation to collaborators (no API for it yet): repository **Settings → General → Features → Issues → Creation allowed by: Collaborators only**. Pull request creation is already limited (done by the agent through the API) | solo project | open |
+| R7 | Free code signing (SignPath Foundation), nothing paid. Eligibility and draft in [`CODE_SIGNING.md`](CODE_SIGNING.md). Blockers: a first public release and some history; single-maintainer teams may need SignPath's confirmation. MFA is on. **To do by the maintainer:** after the first releases, submit the draft at <https://signpath.org/apply> with your name and e-mail | M7 | approved, waiting for the first release |
+| R8 | Upload the updater signing key to the `release` environment and back it up | first release (end of M1) | **done**: both secrets in the `release` environment, backed up in the maintainer's password manager, `.secrets/` deleted |
+| R9 | Uninstall the Renovate app (ADR 0009) | #43 | **done**; its leftover Dependency Dashboard (#36) closed |
+| R10 | Limit issue creation to collaborators (Settings → General → Issues) | solo project | **done** |
 
 ## Decisions
 

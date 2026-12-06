@@ -6,10 +6,12 @@
     ".": {
       "release-type": "python",
       "package-name": "wardlight",
+      "initial-version": "0.1.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         { "type": "toml", "path": "uv.lock", "jsonpath": "$.package[?(@.name.value=='wardlight')].version" },
         { "type": "json", "path": "web/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "web/src/shared/api/openapi.json", "jsonpath": "$.info.version" },
         { "type": "toml", "path": "desktop/Cargo.toml", "jsonpath": "$.package.version" },
         { "type": "toml", "path": "desktop/Cargo.lock", "jsonpath": "$.package[?(@.name.value=='wardlight-desktop')].version" }
       ]
