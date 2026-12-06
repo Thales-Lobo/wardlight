@@ -41,11 +41,14 @@ must not be signed with Wardlight's subscription.
 
 ## Before applying
 
-1. First public release with the NSIS installer (end of M1; needs R8 for the updater key).
+1. First public release with the NSIS installer (end of M1; the updater key is in place, R8 done).
 2. #61: privacy notice (`PRIVACY.md`, shown by the installer and in Settings) and an "automatically check
    for updates" setting; version metadata on `wardlight-server.exe`.
-3. Maintainer: MFA on GitHub (and later on SignPath).
+3. Maintainer: MFA on GitHub (done; an authenticator app is better than SMS) and later on SignPath.
 4. A few releases in use, so the project has some public history.
+5. Optional, helps the "reputation" condition: the OpenSSF Best Practices badge (passing level), a
+   self-assessment at <https://www.bestpractices.dev> that also clears a Scorecard check
+   ([`SECURITY_MODEL.md`](SECURITY_MODEL.md) §6).
 
 ## Draft application (for the maintainer to submit at <https://signpath.org/apply>)
 

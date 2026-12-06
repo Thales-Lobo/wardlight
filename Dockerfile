@@ -11,9 +11,11 @@ FROM ${UV_IMAGE} AS uv
 
 # ---------------------------------------------------------------- web build
 FROM ${NODE_IMAGE} AS web
+# pnpm itself is installed with npm ci from a lockfile, so it is pinned by hash like everything else.
+COPY packaging/pnpm/package.json packaging/pnpm/package-lock.json /opt/pnpm/
+RUN npm ci --prefix /opt/pnpm --no-fund --no-audit
+ENV PATH=/opt/pnpm/node_modules/.bin:$PATH
 ENV PNPM_HOME=/pnpm
-ENV PATH=/pnpm:$PATH
-RUN npm install --global --no-fund --no-audit pnpm@12.23.0
 WORKDIR /web
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile

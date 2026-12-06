@@ -7,6 +7,8 @@
 !NOTICE
 !src/**
 !certs/riotgames.pem
+!packaging/pnpm/package.json
+!packaging/pnpm/package-lock.json
 !web/**
 web/node_modules
 web/dist

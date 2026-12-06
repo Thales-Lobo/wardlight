@@ -20,7 +20,7 @@ Dependabot opens PRs only for known vulnerabilities, and the end of each milesto
 | Python | 3.14 (Docker `python:3.14.10-slim-trixie`) | `requires-python = ">=3.14,<3.15"` |
 | uv | 0.13.10 | Docker: copy the binary from `ghcr.io/astral-sh/uv:0.13.10` |
 | Node.js | 26 LTS (26.13.1) | Build-time only. Docker `node:26.13.1-trixie-slim` |
-| pnpm | 12.23.0 | Corepack is not bundled since Node 25. Standalone install or `npm i -g pnpm@12`; `packageManager` pinned in `package.json`. `pnpm env` is deprecated in pnpm 12 (use `pnpm runtime`) |
+| pnpm | 12.23.0 | Corepack is not bundled since Node 25. Standalone install or `npm i -g pnpm@12`; `packageManager` pinned in `package.json`; the Docker build installs it with `npm ci` from `packaging/pnpm/` (pinned by hash; same version, checked by a test). `pnpm env` is deprecated in pnpm 12 (use `pnpm runtime`) |
 | Rust | 1.100.1 stable | Pinned in `desktop/rust-toolchain.toml` (edition 2024); rustup with `clippy`, `rustfmt` |
 | Docker Engine / Desktop | current | Compose **2.24+** required (optional `env_file`, `!reset`, `depends_on.required`); Compose v5 is current (5.2.0 checked) |
 | Ollama | 0.40.19 | Image `ollama/ollama:0.40.19` (amd64, arm64) and `0.40.19-rocm`; Ollama for Windows on desktop |
@@ -122,6 +122,7 @@ weekly review and Data Dragon refresh).
 | prettier | 3.10.1 | Format |
 | vitest | 5.1.2 | Unit tests (supports vite ^8, Node 26) |
 | @vitest/coverage-v8 | 5.1.2 | Coverage and gate |
+| fast-check | 4.11.0 | Property tests in the frontend (stream parsers); also what OpenSSF Scorecard counts as fuzzing |
 | @testing-library/react | 16.3.3 | Component tests |
 | @testing-library/dom | 10.4.2 | Peer of the above |
 | @testing-library/jest-dom | 8.0.0 | DOM matchers (peer vitest >=5 <6) |

@@ -9,6 +9,12 @@ export interface ServerEvent {
   data: string;
 }
 
+/** Value of an SSE field line: everything after the colon, minus one leading space (the spec). */
+function fieldValue(line: string, name: string): string {
+  const value = line.slice(name.length + 1);
+  return value.startsWith(" ") ? value.slice(1) : value;
+}
+
 /** Parse a server-sent event stream (comments and pings are skipped). */
 export async function* readServerEvents(
   body: ReadableStream<Uint8Array>,
@@ -30,9 +36,9 @@ export async function* readServerEvents(
         event = "message";
         data = [];
       } else if (line.startsWith("event:")) {
-        event = line.slice(6).trim();
+        event = fieldValue(line, "event");
       } else if (line.startsWith("data:")) {
-        data.push(line.slice(5).trimStart());
+        data.push(fieldValue(line, "data"));
       }
     }
   }
@@ -48,10 +54,15 @@ const PHASES: Record<string, GamePhase> = {
 const RETRY_MIN_MS = 1_000;
 const RETRY_MAX_MS = 30_000;
 
-/** Phase carried by a `phase` event, if it is one the UI knows. */
+/** Phase carried by a `phase` event, if it is one the UI knows (malformed payloads are ignored). */
 export function phaseOf(message: ServerEvent): GamePhase | null {
   if (message.event !== "phase") return null;
-  const payload: unknown = JSON.parse(message.data);
+  let payload: unknown;
+  try {
+    payload = JSON.parse(message.data);
+  } catch {
+    return null;
+  }
   if (typeof payload !== "object" || payload === null || !("phase" in payload)) return null;
   const { phase } = payload;
   return typeof phase === "string" ? (PHASES[phase] ?? null) : null;
