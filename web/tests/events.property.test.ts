@@ -5,14 +5,20 @@ import { phaseOf, readServerEvents, type ServerEvent } from "../src/shared/api/e
 
 /** One field value: any text without line breaks (multi-byte characters included). */
 const value = fc.string({ unit: "binary", maxLength: 24 }).filter((text) => !/[\r\n]/.test(text));
-const serverEvent = fc.record({
+interface GeneratedEvent {
+  event: string;
+  lines: string[];
+  pingBefore: boolean;
+}
+
+const serverEvent: fc.Arbitrary<GeneratedEvent> = fc.record({
   event: fc.oneof(fc.constant("message"), fc.stringMatching(/^[a-z_]{1,12}$/)),
   lines: fc.array(value, { minLength: 1, maxLength: 3 }),
   pingBefore: fc.boolean(),
 });
 
 /** Write events the way sse-starlette does, with the given line ending and optional pings. */
-function serialize(events: readonly fc.RecordValue<typeof serverEvent>[], eol: string): string {
+function serialize(events: readonly GeneratedEvent[], eol: string): string {
   return events
     .map(({ event, lines, pingBefore }) => {
       const ping = pingBefore ? `: ping${eol}${eol}` : "";

@@ -120,6 +120,7 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R8 | Upload the updater signing key to the `release` environment and back it up | first release (end of M1) | **done**: both secrets in the `release` environment, backed up in the maintainer's password manager, `.secrets/` deleted |
 | R9 | Uninstall the Renovate app (ADR 0009) | #43 | **done**; its leftover Dependency Dashboard (#36) closed |
 | R10 | Limit issue creation to collaborators (Settings → General → Issues) | solo project | **done** |
+| R11 | Code scanning alerts ([`SECURITY_MODEL.md`](SECURITY_MODEL.md) §6): dismiss as **Won't fix**, with the reason from §6 as the comment, the Scorecard alerts Code-Review, Branch-Protection and CII-Best-Practices (Security → Code scanning → alert → Dismiss). Optional: turn on "Require branches to be up to date before merging" in the `Protect main` ruleset (the one Branch-Protection item that fits a solo project) | security triage | open |
 
 ## Decisions
 
