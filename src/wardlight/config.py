@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     riot_ca_path: Path = Field(default_factory=default_riot_ca_path)
     lcu_lockfile: Path = Field(default_factory=default_lcu_lockfile)
     lcu_host: str = Field(default="127.0.0.1", pattern=r"^[A-Za-z0-9.-]{1,253}$")
+    live_client_url: str = Field(
+        default="https://127.0.0.1:2999", pattern=r"^https://[A-Za-z0-9.-]{1,253}(:\d{1,5})?$"
+    )
+    poll_interval_s: float = Field(default=1.0, ge=0.25, le=10.0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["console", "json"] = "console"
     metrics_enabled: bool = False

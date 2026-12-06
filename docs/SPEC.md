@@ -100,6 +100,17 @@ presets per runtime mode. The data directory is never inside the repository.
   events (kills, objectives, turrets); game time.
 - Does NOT provide: map positions, wards, vision, other players' gold. No advice may depend on them.
 - Poll every 1 s (configurable). Game end and API disappearance never crash anything.
+- Implemented (#13): one `GET /liveclientdata/allgamedata` per poll (`WARDLIGHT_LIVE_CLIENT_URL`,
+  `WARDLIGHT_POLL_INTERVAL_S`), only while the client's phase allows a game (not at home, in a lobby
+  or in champion select). It is mapped to a snapshot in which players are slots (1, 2, 3… in the
+  game's order): every name, including those inside events, is matched to a slot at the edge and
+  dropped, and a bare game name shared by two players is not guessed. Read: game time, mode and map;
+  per player the team, champion, position, level, items, scores, summoner spells, keystone and rune
+  trees, and the dead state with the respawn time the scoreboard shows; for the player, gold, level,
+  ability levels and runes; events with their slots, the dragon type, turret or inhibitor, stolen
+  flag, kill streak, acing team and result. No answer, a loading game (`404`) and a closed game read
+  as "no game"; a few missed polls in game are tolerated, and the game's `GameEnd` event moves the
+  lifecycle to post-game.
 
 ### 5.2 League Client API (LCU), unofficial
 

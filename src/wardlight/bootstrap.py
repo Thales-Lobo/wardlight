@@ -14,8 +14,8 @@ from wardlight import __version__
 from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.ddragon.client import DataDragon
-from wardlight.adapters.outbound.game.unavailable import NoLiveGame
 from wardlight.adapters.outbound.lcu.client import LcuClient
+from wardlight.adapters.outbound.live_client.client import LiveClient
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
 from wardlight.adapters.outbound.secrets.file_store import SECRETS_FILE, FileSecrets
 from wardlight.adapters.outbound.secrets.readonly import DockerSecrets, EnvironmentSecrets
@@ -125,8 +125,8 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
         on_secret_seen=redactor.add,
         host=settings.lcu_host,
     )
-    # The Live Client adapter (#13) replaces NoLiveGame.
-    watcher = GameWatcher(lcu, NoLiveGame(), bus)
+    live = LiveClient(settings.live_client_url, ca_path=settings.riot_ca_path)
+    watcher = GameWatcher(lcu, live, bus, interval_s=settings.poll_interval_s)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -139,6 +139,7 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
             await watching
         await bus.stop()
         await lcu.aclose()
+        await live.aclose()
         await http.aclose()
         await storage.database.dispose()
 

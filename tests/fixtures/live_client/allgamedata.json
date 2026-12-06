@@ -1,0 +1,1172 @@
+{
+  "activePlayer": {
+    "abilities": {
+      "E": {
+        "abilityLevel": 2,
+        "displayName": "Charm",
+        "id": "AhriE",
+        "rawDescription": "GeneratedTip_Spell_AhriE_Description",
+        "rawDisplayName": "GeneratedTip_Spell_AhriE_DisplayName"
+      },
+      "Passive": {
+        "displayName": "Essence Theft",
+        "id": "AhriPassive",
+        "rawDescription": "GeneratedTip_Passive_AhriPassive_Description",
+        "rawDisplayName": "GeneratedTip_Passive_AhriPassive_DisplayName"
+      },
+      "Q": {
+        "abilityLevel": 5,
+        "displayName": "Orb of Deception",
+        "id": "AhriQ",
+        "rawDescription": "GeneratedTip_Spell_AhriQ_Description",
+        "rawDisplayName": "GeneratedTip_Spell_AhriQ_DisplayName"
+      },
+      "R": {
+        "abilityLevel": 2,
+        "displayName": "Spirit Rush",
+        "id": "AhriR",
+        "rawDescription": "GeneratedTip_Spell_AhriR_Description",
+        "rawDisplayName": "GeneratedTip_Spell_AhriR_DisplayName"
+      },
+      "W": {
+        "abilityLevel": 2,
+        "displayName": "Fox-Fire",
+        "id": "AhriW",
+        "rawDescription": "GeneratedTip_Spell_AhriW_Description",
+        "rawDisplayName": "GeneratedTip_Spell_AhriW_DisplayName"
+      }
+    },
+    "championStats": {
+      "abilityHaste": 15.0,
+      "abilityPower": 180.0,
+      "armor": 60.0,
+      "attackDamage": 70.0,
+      "attackRange": 550.0,
+      "attackSpeed": 0.75,
+      "currentHealth": 812.0,
+      "maxHealth": 1240.0,
+      "magicResist": 45.0,
+      "moveSpeed": 360.0,
+      "resourceMax": 900.0,
+      "resourceType": "MANA",
+      "resourceValue": 420.0
+    },
+    "currentGold": 1234.5,
+    "fullRunes": {
+      "generalRunes": [
+        {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        {
+          "displayName": "Cheap Shot",
+          "id": 8126,
+          "rawDescription": "perk_tooltip_8126",
+          "rawDisplayName": "perk_displayname_8126"
+        },
+        {
+          "displayName": "Eyeball Collection",
+          "id": 8138,
+          "rawDescription": "perk_tooltip_8138",
+          "rawDisplayName": "perk_displayname_8138"
+        },
+        {
+          "displayName": "Relentless Hunter",
+          "id": 8105,
+          "rawDescription": "perk_tooltip_8105",
+          "rawDisplayName": "perk_displayname_8105"
+        },
+        {
+          "displayName": "Manaflow Band",
+          "id": 8226,
+          "rawDescription": "perk_tooltip_8226",
+          "rawDisplayName": "perk_displayname_8226"
+        },
+        {
+          "displayName": "Transcendence",
+          "id": 8210,
+          "rawDescription": "perk_tooltip_8210",
+          "rawDisplayName": "perk_displayname_8210"
+        }
+      ],
+      "keystone": {
+        "displayName": "Electrocute",
+        "id": 8112,
+        "rawDescription": "perk_tooltip_8112",
+        "rawDisplayName": "perk_displayname_8112"
+      },
+      "primaryRuneTree": {
+        "displayName": "Domination",
+        "id": 8100,
+        "rawDescription": "perk_tooltip_8100",
+        "rawDisplayName": "perk_displayname_8100"
+      },
+      "secondaryRuneTree": {
+        "displayName": "Sorcery",
+        "id": 8200,
+        "rawDescription": "perk_tooltip_8200",
+        "rawDisplayName": "perk_displayname_8200"
+      },
+      "statRunes": [
+        {
+          "id": 5008,
+          "rawDescription": "perk_tooltip_StatModAdaptive"
+        },
+        {
+          "id": 5008,
+          "rawDescription": "perk_tooltip_StatModAdaptive"
+        },
+        {
+          "id": 5001,
+          "rawDescription": "perk_tooltip_StatModHealthScaling"
+        }
+      ]
+    },
+    "level": 11,
+    "riotId": "Canary Ally3#CN03",
+    "riotIdGameName": "Canary Ally3",
+    "riotIdTagLine": "CN03",
+    "summonerName": "Canary Ally3#CN03",
+    "teamRelativeColors": true
+  },
+  "allPlayers": [
+    {
+      "championName": "Garen",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 10,
+      "position": "TOP",
+      "rawChampionName": "game_character_displayname_Garen",
+      "rawSkinName": "game_character_skin_displayname_Garen_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Ally1#CN01",
+      "riotIdGameName": "Canary Ally1",
+      "riotIdTagLine": "CN01",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 1,
+        "creepScore": 87,
+        "deaths": 1,
+        "kills": 1,
+        "wardScore": 5.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Ally1#CN01",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Teleport",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerTeleport_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerTeleport_DisplayName"
+        }
+      },
+      "team": "ORDER"
+    },
+    {
+      "championName": "LeeSin",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 11,
+      "position": "JUNGLE",
+      "rawChampionName": "game_character_displayname_LeeSin",
+      "rawSkinName": "game_character_skin_displayname_LeeSin_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Ally2#CN02",
+      "riotIdGameName": "Canary Ally2",
+      "riotIdTagLine": "CN02",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 2,
+        "creepScore": 94,
+        "deaths": 2,
+        "kills": 2,
+        "wardScore": 6.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Ally2#CN02",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Smite",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerSmite_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerSmite_DisplayName"
+        }
+      },
+      "team": "ORDER"
+    },
+    {
+      "championName": "Ahri",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 9,
+      "position": "MIDDLE",
+      "rawChampionName": "game_character_displayname_Ahri",
+      "rawSkinName": "game_character_skin_displayname_Ahri_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Ally3#CN03",
+      "riotIdGameName": "Canary Ally3",
+      "riotIdTagLine": "CN03",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 3,
+        "creepScore": 101,
+        "deaths": 0,
+        "kills": 3,
+        "wardScore": 7.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Ally3#CN03",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Ignite",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerDot_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+        }
+      },
+      "team": "ORDER"
+    },
+    {
+      "championName": "Jinx",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 10,
+      "position": "BOTTOM",
+      "rawChampionName": "game_character_displayname_Jinx",
+      "rawSkinName": "game_character_skin_displayname_Jinx_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Twin#CN04",
+      "riotIdGameName": "Canary Twin",
+      "riotIdTagLine": "CN04",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 0,
+        "creepScore": 108,
+        "deaths": 1,
+        "kills": 4,
+        "wardScore": 8.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Twin#CN04",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Heal",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerHeal_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerHeal_DisplayName"
+        }
+      },
+      "team": "ORDER"
+    },
+    {
+      "championName": "Thresh",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 11,
+      "position": "UTILITY",
+      "rawChampionName": "game_character_displayname_Thresh",
+      "rawSkinName": "game_character_skin_displayname_Thresh_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Ally5#CN05",
+      "riotIdGameName": "Canary Ally5",
+      "riotIdTagLine": "CN05",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 1,
+        "creepScore": 115,
+        "deaths": 2,
+        "kills": 0,
+        "wardScore": 9.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Ally5#CN05",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Exhaust",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerExhaust_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerExhaust_DisplayName"
+        }
+      },
+      "team": "ORDER"
+    },
+    {
+      "championName": "Darius",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 9,
+      "position": "TOP",
+      "rawChampionName": "game_character_displayname_Darius",
+      "rawSkinName": "game_character_skin_displayname_Darius_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Enemy6#CN06",
+      "riotIdGameName": "Canary Enemy6",
+      "riotIdTagLine": "CN06",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 2,
+        "creepScore": 122,
+        "deaths": 0,
+        "kills": 1,
+        "wardScore": 10.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Enemy6#CN06",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Teleport",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerTeleport_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerTeleport_DisplayName"
+        }
+      },
+      "team": "CHAOS"
+    },
+    {
+      "championName": "MonkeyKing",
+      "isBot": false,
+      "isDead": true,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 10,
+      "position": "JUNGLE",
+      "rawChampionName": "game_character_displayname_MonkeyKing",
+      "rawSkinName": "game_character_skin_displayname_MonkeyKing_0",
+      "respawnTimer": 12.5,
+      "riotId": "Canary Enemy7#CN07",
+      "riotIdGameName": "Canary Enemy7",
+      "riotIdTagLine": "CN07",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 3,
+        "creepScore": 129,
+        "deaths": 1,
+        "kills": 2,
+        "wardScore": 11.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Enemy7#CN07",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Smite",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerSmite_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerSmite_DisplayName"
+        }
+      },
+      "team": "CHAOS"
+    },
+    {
+      "championName": "Syndra",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 11,
+      "position": "MIDDLE",
+      "rawChampionName": "game_character_displayname_Syndra",
+      "rawSkinName": "game_character_skin_displayname_Syndra_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Enemy8#CN08",
+      "riotIdGameName": "Canary Enemy8",
+      "riotIdTagLine": "CN08",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 0,
+        "creepScore": 136,
+        "deaths": 2,
+        "kills": 3,
+        "wardScore": 12.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Enemy8#CN08",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Ignite",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerDot_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerDot_DisplayName"
+        }
+      },
+      "team": "CHAOS"
+    },
+    {
+      "championName": "Caitlyn",
+      "isBot": false,
+      "isDead": false,
+      "items": [
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 1001",
+          "itemID": 1001,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_1001_Description",
+          "rawDisplayName": "Item_1001_Name",
+          "slot": 0
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 2,
+          "displayName": "Item 2003",
+          "itemID": 2003,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_2003_Description",
+          "rawDisplayName": "Item_2003_Name",
+          "slot": 1
+        },
+        {
+          "canUse": false,
+          "consumable": false,
+          "count": 1,
+          "displayName": "Item 3340",
+          "itemID": 3340,
+          "price": 0,
+          "rawDescription": "GeneratedTip_Item_3340_Description",
+          "rawDisplayName": "Item_3340_Name",
+          "slot": 6
+        }
+      ],
+      "level": 9,
+      "position": "BOTTOM",
+      "rawChampionName": "game_character_displayname_Caitlyn",
+      "rawSkinName": "game_character_skin_displayname_Caitlyn_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Twin#CN09",
+      "riotIdGameName": "Canary Twin",
+      "riotIdTagLine": "CN09",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 1,
+        "creepScore": 143,
+        "deaths": 0,
+        "kills": 4,
+        "wardScore": 13.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Twin#CN09",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Heal",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerHeal_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerHeal_DisplayName"
+        }
+      },
+      "team": "CHAOS"
+    },
+    {
+      "championName": "Lulu",
+      "isBot": false,
+      "isDead": false,
+      "items": [],
+      "level": 10,
+      "position": "UTILITY",
+      "rawChampionName": "game_character_displayname_Lulu",
+      "rawSkinName": "game_character_skin_displayname_Lulu_0",
+      "respawnTimer": 0.0,
+      "riotId": "Canary Enemy10#CN10",
+      "riotIdGameName": "Canary Enemy10",
+      "riotIdTagLine": "CN10",
+      "runes": {
+        "keystone": {
+          "displayName": "Electrocute",
+          "id": 8112,
+          "rawDescription": "perk_tooltip_8112",
+          "rawDisplayName": "perk_displayname_8112"
+        },
+        "primaryRuneTree": {
+          "displayName": "Domination",
+          "id": 8100,
+          "rawDescription": "perk_tooltip_8100",
+          "rawDisplayName": "perk_displayname_8100"
+        },
+        "secondaryRuneTree": {
+          "displayName": "Sorcery",
+          "id": 8200,
+          "rawDescription": "perk_tooltip_8200",
+          "rawDisplayName": "perk_displayname_8200"
+        }
+      },
+      "scores": {
+        "assists": 2,
+        "creepScore": 150,
+        "deaths": 1,
+        "kills": 0,
+        "wardScore": 14.0
+      },
+      "screenPosition": "",
+      "skinID": 0,
+      "skinName": "default",
+      "summonerName": "Canary Enemy10#CN10",
+      "summonerSpells": {
+        "summonerSpellOne": {
+          "displayName": "Flash",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerFlash_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerFlash_DisplayName"
+        },
+        "summonerSpellTwo": {
+          "displayName": "Exhaust",
+          "rawDescription": "GeneratedTip_SummonerSpell_SummonerExhaust_Description",
+          "rawDisplayName": "GeneratedTip_SummonerSpell_SummonerExhaust_DisplayName"
+        }
+      },
+      "team": "CHAOS"
+    }
+  ],
+  "events": {
+    "Events": [
+      {
+        "EventID": 0,
+        "EventName": "GameStart",
+        "EventTime": 0.03
+      },
+      {
+        "EventID": 1,
+        "EventName": "MinionsSpawning",
+        "EventTime": 65.0
+      },
+      {
+        "EventID": 2,
+        "EventName": "FirstBlood",
+        "EventTime": 190.2,
+        "Recipient": "Canary Ally3"
+      },
+      {
+        "EventID": 3,
+        "EventName": "ChampionKill",
+        "EventTime": 190.2,
+        "KillerName": "Canary Ally3",
+        "VictimName": "Canary Enemy8#CN08",
+        "Assisters": [
+          "Canary Ally2"
+        ]
+      },
+      {
+        "EventID": 4,
+        "EventName": "HordeKill",
+        "EventTime": 365.4,
+        "KillerName": "Canary Enemy7",
+        "Assisters": [],
+        "Stolen": "False"
+      },
+      {
+        "EventID": 5,
+        "EventName": "DragonKill",
+        "EventTime": 402.8,
+        "DragonType": "Fire",
+        "Stolen": "False",
+        "KillerName": "Canary Ally2",
+        "Assisters": [
+          "Canary Ally3",
+          "Canary Ally5"
+        ]
+      },
+      {
+        "EventID": 6,
+        "EventName": "ChampionKill",
+        "EventTime": 455.0,
+        "KillerName": "Turret_T1_C_05_A",
+        "VictimName": "Canary Enemy6",
+        "Assisters": [
+          "Canary Ally1"
+        ]
+      },
+      {
+        "EventID": 7,
+        "EventName": "ChampionKill",
+        "EventTime": 512.6,
+        "KillerName": "Canary Twin",
+        "VictimName": "Canary Ally5",
+        "Assisters": [
+          "Canary Enemy10#CN10"
+        ]
+      },
+      {
+        "EventID": 8,
+        "EventName": "FirstBrick",
+        "EventTime": 640.1,
+        "KillerName": "Canary Ally1"
+      },
+      {
+        "EventID": 9,
+        "EventName": "TurretKilled",
+        "EventTime": 640.1,
+        "TurretKilled": "Turret_T2_L_03_A",
+        "KillerName": "Canary Ally1",
+        "Assisters": []
+      },
+      {
+        "EventID": 10,
+        "EventName": "TurretKilled",
+        "EventTime": 700.4,
+        "TurretKilled": "Turret_T1_R_03_A",
+        "KillerName": "Minion_T200L2S08N0129",
+        "Assisters": []
+      },
+      {
+        "EventID": 11,
+        "EventName": "HeraldKill",
+        "EventTime": 790.0,
+        "Stolen": "True",
+        "KillerName": "Canary Enemy7",
+        "Assisters": []
+      },
+      {
+        "EventID": 12,
+        "EventName": "ChampionKill",
+        "EventTime": 830.5,
+        "KillerName": "Canary Ally3",
+        "VictimName": "Canary Enemy10",
+        "Assisters": [
+          "Canary Ally2",
+          "Canary Ally1"
+        ]
+      },
+      {
+        "EventID": 13,
+        "EventName": "Multikill",
+        "EventTime": 833.0,
+        "KillerName": "Canary Ally3",
+        "KillStreak": 2
+      },
+      {
+        "EventID": 14,
+        "EventName": "Ace",
+        "EventTime": 840.0,
+        "Acer": "Canary Ally3",
+        "AcingTeam": "ORDER"
+      },
+      {
+        "EventID": 15,
+        "EventName": "Not A Kind!",
+        "EventTime": 850.0,
+        "KillerName": "Canary Ally3"
+      },
+      {
+        "EventID": 16,
+        "EventName": "ChampionKill",
+        "EventTime": "late",
+        "KillerName": "Canary Ally3"
+      },
+      {
+        "EventID": 17,
+        "EventName": "FeatUpdate",
+        "EventTime": 870.0,
+        "Detail": "Canary Ally3 did something"
+      }
+    ]
+  },
+  "gameData": {
+    "gameMode": "CLASSIC",
+    "gameTime": 905.42,
+    "mapName": "Map11",
+    "mapNumber": 11,
+    "mapTerrain": "Default"
+  }
+}

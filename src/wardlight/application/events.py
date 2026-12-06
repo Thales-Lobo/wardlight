@@ -2,9 +2,11 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Final
 
 from wardlight.domain.champ_select import ChampSelect
 from wardlight.domain.lifecycle import GamePhase
+from wardlight.domain.live_game import LiveSnapshot
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,4 +41,15 @@ class GameEnded:
     game_time_s: float | None
 
 
-Event = PhaseChanged | ChampSelectUpdated | GameStarted | GameEnded
+@dataclass(frozen=True, slots=True)
+class LiveTick:
+    """One snapshot of the running game, published every poll while in game."""
+
+    snapshot: LiveSnapshot
+    at: datetime
+
+
+Event = PhaseChanged | ChampSelectUpdated | GameStarted | LiveTick | GameEnded
+
+SNAPSHOT_EVENTS: Final[frozenset[type[Event]]] = frozenset({LiveTick})
+"""Each one supersedes the last: a subscriber that falls behind skips to the newest."""

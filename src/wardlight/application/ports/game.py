@@ -3,6 +3,7 @@
 from typing import Protocol
 
 from wardlight.domain.champ_select import ChampSelect
+from wardlight.domain.live_game import LiveSnapshot
 
 
 class LeagueClientSource(Protocol):
@@ -18,8 +19,8 @@ class LeagueClientSource(Protocol):
 
 
 class LiveGameSource(Protocol):
-    """The running game's clock (Live Client Data API)."""
+    """The running game (Live Client Data API)."""
 
-    async def game_time(self) -> float | None:
-        """Game time in seconds, or None when no game answers."""
+    async def snapshot(self) -> LiveSnapshot | None:
+        """The game as the player sees it (players as slots), or None when no game answers."""
         ...

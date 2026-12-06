@@ -30,6 +30,8 @@ _MIN_KNOWN_LENGTH = 8
 _MAX_DEPTH = 8
 _MAX_BYTES = 5 * 1024 * 1024
 _BACKUPS = 5
+_PER_REQUEST_LOGGERS = ("httpx2",)
+"""Loggers that write one line per HTTP request: shown only at DEBUG."""
 
 
 def redact_text(text: str) -> str:
@@ -144,6 +146,8 @@ def configure_logging(
     for handler in handlers:
         root.addHandler(handler)
     root.setLevel(level)
+    for name in _PER_REQUEST_LOGGERS:  # the game sources are polled every second
+        logging.getLogger(name).setLevel(level if level == "DEBUG" else "WARNING")
 
 
 def _formatter(renderer: Processor, shared: list[Processor]) -> logging.Formatter:

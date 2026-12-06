@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11, #14 and #15 done; Live Client and Riot API next).
+Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11, #13–#15 done; Riot API next).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 · #12 · #16 · #17 · #18 |
+| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 ✓ · #12 · #16 · #17 · #18 · #33 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -73,17 +73,20 @@ maintainer before changing `.claude/settings.json` or repository settings.
 Done: #8 desktop skeleton (PR #32), #9 storage (PR #63), #10 secret store (PR #67, Windows smoke test
 reads Credential Manager), #15 event bus, lifecycle and watcher with `/api/events` (PR #68), #11 Data
 Dragon catalog (PR #69, ADR 0010), #14 LCU adapter (PR #74: lockfile, read-only allow-list,
-`ChampSelectUpdated`, real TLS tests). Dependabot security updates #64 and #65 merged.
+`ChampSelectUpdated`, real TLS tests), #13 Live Client adapter (`allgamedata` → name-free
+`LiveSnapshot`, `LiveTick` with drop-oldest handler queues, grace polls, `GameEnd` → post-game).
+Dependabot security updates #64 and #65 merged.
 
 Notes for the next issues (design already decided in the docs):
 
-- **#13 Live Client adapter**: implements `LiveGameSource` (replaces `NoLiveGame`); same TLS rules
-  through `adapters/outbound/game/tls.py` (`https://127.0.0.1:2999`, host name relaxed only where
-  needed; the LCU's `trustme` tests show how to test it); `allgamedata` mapped to a snapshot for
-  `LiveTick` (bounded stream, drop oldest, ARCHITECTURE §5). Player names in it are untrusted text.
 - **#12 Riot API adapter**: key from `SecretStore.get(SecretName.RIOT_API_KEY)`, header only; routing
   from `domain/riot.py`; rate-limited queue per routing value (ARCHITECTURE §8).
-- Then #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`.
+- Then #16 recorder and replay (also captures the game's `/swagger/v3/openapi.json` for the Live
+  Client contract test, TESTING), #17 doctor and System page, #18 `wardlight setup`, #33 tray status
+  and Pause.
+- Unverified until a real game (R4): the game's certificate names `127.0.0.1` (the host-name check
+  stays on there; the error says "does not name this host" otherwise), and the event names use the
+  same form of the Riot ID as the player list.
 
 ### Other local, uncommitted state (all gitignored)
 
@@ -108,13 +111,13 @@ Batched; the agent keeps working on everything that does not depend on them.
 | R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | **done** |
 | R3 | Paste the Riot development key into `.env` (`WARDLIGHT_RIOT_API_KEY`) when the agent asks | #12, #19, #23 | later |
 | R4 | Play a match with the recorder on, in mode B and with the desktop build | M1 done criteria, #23 | later |
-| R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | **done** (2026-12-06, CI run #85, 0.1.0): SmartScreen warning (unsigned, expected); window, five tabs with empty states, tray menu, close-to-tray, second launch, Open logs folder, System status, Compact and Settings > API keys ok. tab bar scrollbar bug fixed (#72); uninstall not tested yet |
+| R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | **done** (2026-12-06, CI run #85, 0.1.0): SmartScreen warning (unsigned, expected); window, five tabs with empty states, tray menu, close-to-tray, second launch, Open logs folder, System status, Compact and Settings > API keys ok. tab bar scrollbar bug fixed (#72). **Open:** uninstall, to test with the first release |
 | R6 | Register Wardlight with Riot ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | **in progress**: personal API key applied for on 2026-11-29 (product "Wardlight", maintainer's own instance only); development key until approved |
 | R7 | Free code signing (SignPath Foundation), nothing paid. Eligibility and draft in [`CODE_SIGNING.md`](CODE_SIGNING.md). Blockers: a first public release and some history; single-maintainer teams may need SignPath's confirmation. MFA is on. **To do by the maintainer:** after the first releases, submit the draft at <https://signpath.org/apply> with your name and e-mail | M7 | approved, waiting for the first release |
 | R8 | Upload the updater signing key to the `release` environment and back it up | first release (end of M1) | **done**: both secrets in the `release` environment, backed up in the maintainer's password manager, `.secrets/` deleted |
-| R9 | Uninstall the Renovate app (ADR 0009) | #43 | **done**; its leftover Dependency Dashboard (#36) closed |
+| R9 | Uninstall the Renovate app (ADR 0009) | #43 | **done**; its leftover Dependency Dashboard (#36) closed and the `renovate/configure` branch deleted |
 | R10 | Limit issue creation to collaborators (Settings → General → Issues) | solo project | **done** |
-| R11 | Code scanning alerts ([`SECURITY_MODEL.md`](SECURITY_MODEL.md) §6): dismiss as **Won't fix**, with the reason from §6 as the comment, the Scorecard alerts Code-Review, Branch-Protection and CII-Best-Practices (Security → Code scanning → alert → Dismiss). Optional: turn on "Require branches to be up to date before merging" in the `Protect main` ruleset (the one Branch-Protection item that fits a solo project) | security triage | open |
+| R11 | Dismiss the Scorecard alerts Code-Review, Branch-Protection and CII-Best-Practices as Won't fix ([`SECURITY_MODEL.md`](SECURITY_MODEL.md) §6); optionally require up-to-date branches | security triage | **done** (2026-12-06): dismissed with the §6 reasons; "Require branches to be up to date before merging" is on in `Protect main` (`ok` still required) |
 
 ## Decisions
 
@@ -127,7 +130,7 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-1. #13 Live Client, then #12 Riot API (notes above), each with its own PR.
-2. #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`; then close M1 with a real
-   game recorded (R4), the end-of-milestone docs refresh and dependency pass, and the first release
-   (needs R8).
+1. #12 Riot API, #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`, #33 tray
+   status and Pause, each with its own PR (maintainer order, 2026-12-06).
+2. Close M1: a real game recorded (R4), the end-of-milestone docs refresh and dependency pass, then
+   ask the maintainer before merging the release PR (#31), which publishes the first release.

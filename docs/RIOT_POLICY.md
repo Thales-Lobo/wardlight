@@ -88,15 +88,18 @@ rewards; scripts and bots can lead to suspensions.
    positions or enemy-side timers. Rejected: one retry with a warning; rejected again: the card shows numbers only.
 4. **Tests:** every live feature ships with guardrail tests, including forbidden examples.
 5. **No third-party network calls during a match** other than the configured LLM provider.
-6. **The LCU is read-only:** the adapter allows only `GET` on an allow-list of endpoints (client phase,
-   champion select session). Loadouts are display only and there is no code path that writes to the
-   client. Guardrail tests (`tests/unit/adapters/test_lcu.py`) check every request sent, refuse other
-   paths, and scan the adapter's code for any other HTTP verb or file write.
+6. **The game sources are read-only:** the LCU and Live Client adapters allow only `GET` on an
+   allow-list of endpoints (client phase and champion select session; `allgamedata`). Loadouts are
+   display only and there is no code path that writes to the client or the game. Guardrail tests
+   (`tests/unit/adapters/test_lcu.py`, `test_live_client.py`) check every request sent, refuse other
+   paths, and scan each adapter's code for any other HTTP verb or file write.
 7. **Hidden identities are dropped at the edge:** the LCU adapter removes other players' identity fields
    from champion select payloads before anything else sees them; recordings used as fixtures are
    anonymized and a test enforces it. The domain type (`domain/champ_select.py`) has no identity
    fields, enemies carry only their locked champion, and a guardrail test feeds canary identities
-   through the adapter and checks none comes out.
+   through the adapter and checks none comes out. In game, the Live Client adapter turns every
+   player name (also inside events) into a slot number and drops it (`domain/live_game.py` has no
+   name fields); a property test feeds generated names through it and checks none comes out.
 8. **Desktop features stay passive:** "show the window when champion select starts" only brings the
    Wardlight window up; it never interacts with the League client, and notifications never make sound.
 

@@ -3,9 +3,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from wardlight.application.bus import EventBus
-from wardlight.application.events import GameEnded, GameStarted, PhaseChanged
+from wardlight.application.bus import SNAPSHOT_QUEUE_SIZE, EventBus
+from wardlight.application.events import GameEnded, GameStarted, LiveTick, PhaseChanged
 from wardlight.domain.lifecycle import GamePhase
+from wardlight.domain.live_game import LiveSnapshot
 
 AT = datetime(2026, 12, 5, tzinfo=UTC)
 
@@ -79,3 +80,49 @@ async def test_streams_filter_by_type_and_close_is_idempotent() -> None:
     assert isinstance(event, GameEnded)
     stream.close()
     stream.close()
+
+
+def tick(game_time: float) -> LiveTick:
+    snapshot = LiveSnapshot(game_time, "CLASSIC", 11, me=None, players=(), events=())
+    return LiveTick(snapshot=snapshot, at=AT)
+
+
+async def test_a_slow_tick_handler_skips_to_the_newest_ticks() -> None:
+    bus = EventBus()
+    seen: list[float] = []
+    release = asyncio.Event()
+
+    async def slow(event: LiveTick) -> None:
+        await release.wait()
+        seen.append(event.snapshot.game_time_s)
+
+    bus.subscribe(LiveTick, slow)
+    await bus.start()
+    bus.publish(tick(0.5))
+    await settle()  # the handler holds the first tick
+    for second in range(1, 11):
+        bus.publish(tick(float(second)))
+    release.set()
+    await settle()
+    await bus.stop()
+    newest = [float(second) for second in range(11 - SNAPSHOT_QUEUE_SIZE, 11)]
+    assert seen == [0.5, *newest]
+
+
+async def test_other_handlers_never_miss_an_event() -> None:
+    bus = EventBus()
+    seen: list[GameStarted] = []
+    release = asyncio.Event()
+
+    async def slow(event: GameStarted) -> None:
+        await release.wait()
+        seen.append(event)
+
+    bus.subscribe(GameStarted, slow)
+    await bus.start()
+    for _ in range(50):
+        bus.publish(GameStarted(at=AT))
+    release.set()
+    await settle()
+    await bus.stop()
+    assert len(seen) == 50

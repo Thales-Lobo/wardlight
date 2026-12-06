@@ -6,6 +6,7 @@ from wardlight.domain.lifecycle import (
     POST_GAME_TIMEOUT_S,
     GamePhase,
     Observation,
+    live_game_possible,
     next_phase,
 )
 
@@ -84,3 +85,32 @@ def test_always_returns_a_phase(
     current: GamePhase, client: str | None, game_time: float | None, seconds: float
 ) -> None:
     assert isinstance(next_phase(current, Observation(client, game_time), seconds), GamePhase)
+
+
+@given(phases, client_phases, st.one_of(st.none(), st.floats(0, 1e5)), st.floats(0, 1e6))
+def test_an_announced_end_always_means_post_game(
+    current: GamePhase, client: str | None, game_time: float | None, seconds: float
+) -> None:
+    """The end screen keeps the clock running; the game's end event wins over it."""
+    observation = Observation(client, game_time, game_ended=True)
+    assert not observation.game_running
+    assert next_phase(current, observation, seconds) is POST
+
+
+@pytest.mark.parametrize(
+    ("client", "possible"),
+    [
+        (None, True),  # no client: only the game can tell
+        ("None", False),
+        ("Lobby", False),
+        ("ReadyCheck", False),
+        ("ChampSelect", False),
+        ("GameStart", True),
+        ("InProgress", True),
+        ("Reconnect", True),
+        ("WaitingForStats", True),
+        ("SomethingNew", True),
+    ],
+)
+def test_the_game_is_asked_only_when_one_may_run(client: str | None, possible: bool) -> None:
+    assert live_game_possible(client) is possible
