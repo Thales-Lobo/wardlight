@@ -78,6 +78,10 @@ in game (full), post-game (link to the review). The browser tab title and favico
 - **Top bar:** app name, state chip (Idle / Champ select / Loading / In game 18:42 / Post-game), today's
   session chip ("Today 2W 1L · game 3 of 4"), active models, compact-mode toggle.
 - **Tabs:** Game · Post-game · Progress · Models & Costs · Settings. Shortcuts 1–5; `C` toggles compact mode.
+  The tab bar never shows a scrollbar. Below 640 px the shortcut hints hide, and if the tabs still do
+  not fit, the bar scrolls sideways with the active tab kept in view.
+- **No scrollbars inside the layout:** only the window scrolls vertically, and nothing overflows
+  horizontally at any width down to the 360 px minimum (checked at 1680, 1280, 800 and 360 px).
 - **System page** (route `/system`, not a tab): reached from the footer, the state chip menu and the
   tray. Rows of `StatusCheck` (check, result, fix), the live probe, the "renew your Riot key" field when
   the key is rejected, and runtime metrics.
