@@ -216,7 +216,7 @@
             "type": "boolean"
           },
           "duration_s": {
-            "default": 0.0,
+            "default": 0,
             "title": "Duration S",
             "type": "number"
           },
@@ -237,7 +237,7 @@
             "type": "boolean"
           },
           "position_s": {
-            "default": 0.0,
+            "default": 0,
             "title": "Position S",
             "type": "number"
           },
