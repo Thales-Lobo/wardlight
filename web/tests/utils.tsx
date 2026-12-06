@@ -18,11 +18,21 @@ export function jsonResponse(body: unknown, status = 200): Response {
 
 export const RIOT_KEY_MISSING = { state: "missing", checked_at: null, detail: null } as const;
 
+export const RUNTIME = {
+  sources: [],
+  cpu_percent: 0.5,
+  rss_bytes: 100 * 1024 * 1024,
+  database_bytes: 4096,
+  uptime_s: 30,
+};
+
 /** A healthy backend with nothing configured (no keys, so no Riot key either). */
 export function emptyBackend(request: Request): Response {
   const path = new URL(request.url).pathname;
   if (path === "/api/secrets") return jsonResponse([]);
   if (path === "/api/riot/key") return jsonResponse(RIOT_KEY_MISSING);
+  if (path === "/api/system/checks" || path === "/api/system/probe") return jsonResponse([]);
+  if (path === "/api/system/runtime") return jsonResponse(RUNTIME);
   return jsonResponse(HEALTH);
 }
 

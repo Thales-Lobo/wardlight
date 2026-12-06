@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { fakeFetch, HEALTH, jsonResponse, renderApp } from "./utils";
+import { emptyBackend, fakeFetch, jsonResponse, renderApp } from "./utils";
 
 const VALUE = "RGAPI-00000000-0000-0000-0000-000000000000"; // gitleaks-allowlisted placeholder
 const CHECKED_AT = "2026-12-06T12:00:00Z";
@@ -48,7 +48,7 @@ function backend(initial: State, { editable = true } = {}) {
         editable: true,
       });
     }
-    return jsonResponse(HEALTH);
+    return emptyBackend(request);
   };
   return handler;
 }

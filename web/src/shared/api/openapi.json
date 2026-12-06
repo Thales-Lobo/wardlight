@@ -45,6 +45,57 @@
         "title": "CatalogOut",
         "type": "object"
       },
+      "CheckOut": {
+        "description": "One check, with what to do when it is not ok.",
+        "properties": {
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "summary",
+          "fix"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CheckStatus": {
+        "description": "How a check went. `info` is neither good nor bad: not applicable now, or optional.",
+        "enum": [
+          "ok",
+          "info",
+          "warn",
+          "fail"
+        ],
+        "title": "CheckStatus",
+        "type": "string"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -319,6 +370,87 @@
         "title": "RiotKeyState",
         "type": "string"
       },
+      "RouteOut": {
+        "description": "One route to a game source.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "port": {
+            "title": "Port",
+            "type": "integer"
+          },
+          "result": {
+            "$ref": "#/components/schemas/RouteResult"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "host",
+          "port",
+          "result",
+          "configured"
+        ],
+        "title": "RouteOut",
+        "type": "object"
+      },
+      "RouteResult": {
+        "description": "What a connection attempt to one host and port found.",
+        "enum": [
+          "connects",
+          "refused",
+          "timeout",
+          "unresolved"
+        ],
+        "title": "RouteResult",
+        "type": "string"
+      },
+      "RuntimeOut": {
+        "description": "The running app.",
+        "properties": {
+          "cpu_percent": {
+            "title": "Cpu Percent",
+            "type": "number"
+          },
+          "database_bytes": {
+            "title": "Database Bytes",
+            "type": "integer"
+          },
+          "rss_bytes": {
+            "title": "Rss Bytes",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "uptime_s": {
+            "title": "Uptime S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sources",
+          "cpu_percent",
+          "rss_bytes",
+          "database_bytes",
+          "uptime_s"
+        ],
+        "title": "RuntimeOut",
+        "type": "object"
+      },
       "SecretIn": {
         "description": "A new secret value. Validation errors never echo it.",
         "properties": {
@@ -402,6 +534,71 @@
           "editable"
         ],
         "title": "SecretStatusOut",
+        "type": "object"
+      },
+      "SourceOut": {
+        "description": "Polls of one game source.",
+        "properties": {
+          "average_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Latency Ms"
+          },
+          "error_rate": {
+            "title": "Error Rate",
+            "type": "number"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Latency Ms"
+          },
+          "polls": {
+            "title": "Polls",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "polls",
+          "errors",
+          "error_rate",
+          "last_latency_ms",
+          "average_latency_ms",
+          "last_error"
+        ],
+        "title": "SourceOut",
         "type": "object"
       },
       "ValidationError": {
@@ -954,6 +1151,77 @@
         "summary": "Set Secret",
         "tags": [
           "secrets"
+        ]
+      }
+    },
+    "/api/system/checks": {
+      "post": {
+        "operationId": "runChecks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckOut"
+                  },
+                  "title": "Response Runchecks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Run Checks",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/probe": {
+      "post": {
+        "operationId": "probeRoutes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RouteOut"
+                  },
+                  "title": "Response Proberoutes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Probe",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/system/runtime": {
+      "get": {
+        "operationId": "getRuntime",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Runtime",
+        "tags": [
+          "system"
         ]
       }
     }
