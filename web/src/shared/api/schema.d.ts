@@ -72,6 +72,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/riot/key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Key */
+    get: operations["getRiotKey"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/riot/key/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check Key */
+    post: operations["checkRiotKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/secrets": {
     parameters: {
       query?: never;
@@ -157,6 +191,29 @@ export interface components {
      * @enum {string}
      */
     IconKind: "champion" | "item" | "spell" | "rune";
+    /**
+     * RiotKeyOut
+     * @description What the UI shows about the Riot API key (never the key).
+     */
+    RiotKeyOut: {
+      /**
+       * Checked At
+       * @description When Riot last answered about this key
+       */
+      checked_at: string | null;
+      /**
+       * Detail
+       * @description Why the last check could not finish
+       */
+      detail: string | null;
+      state: components["schemas"]["RiotKeyState"];
+    };
+    /**
+     * RiotKeyState
+     * @description What is known about the Riot API key in use.
+     * @enum {string}
+     */
+    RiotKeyState: "missing" | "unchecked" | "valid" | "rejected";
     /**
      * SecretIn
      * @description A new secret value. Validation errors never echo it.
@@ -307,6 +364,46 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HealthOut"];
+        };
+      };
+    };
+  };
+  getRiotKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiotKeyOut"];
+        };
+      };
+    };
+  };
+  checkRiotKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RiotKeyOut"];
         };
       };
     };

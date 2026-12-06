@@ -16,8 +16,18 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/** Fake backend: answers /api/health, records requests. */
-export function fakeFetch(handler: (request: Request) => Response = () => jsonResponse(HEALTH)) {
+export const RIOT_KEY_MISSING = { state: "missing", checked_at: null, detail: null } as const;
+
+/** A healthy backend with nothing configured (no keys, so no Riot key either). */
+export function emptyBackend(request: Request): Response {
+  const path = new URL(request.url).pathname;
+  if (path === "/api/secrets") return jsonResponse([]);
+  if (path === "/api/riot/key") return jsonResponse(RIOT_KEY_MISSING);
+  return jsonResponse(HEALTH);
+}
+
+/** Fake backend: answers like `emptyBackend` unless given a handler, records requests. */
+export function fakeFetch(handler: (request: Request) => Response = emptyBackend) {
   const requests: Request[] = [];
   const fetchImpl: FetchLike = (request) => {
     requests.push(request);

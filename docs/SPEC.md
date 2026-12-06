@@ -148,6 +148,12 @@ presets per runtime mode. The data directory is never inside the repository.
 - On 401/403: a clear "renew your key" message on the System page and a banner in the UI, each with a
   field to paste the new key (stored in the secret store).
 - A finished match can take minutes to appear: retry with backoff.
+- Implemented (#12): `adapters/outbound/riot_api/` (account by Riot ID, match ids by PUUID, match,
+  timeline, and lol-status-v4 platform data as a cheap key check). Matches and timelines are kept raw
+  for the importer (ADR 0007), checked only for their match id. `application/riot.py` `RiotGateway`
+  records the key's state (`missing`, `unchecked`, `valid`, `rejected`) per key value, checks it at
+  startup and on demand (`GET /api/riot/key`, `POST /api/riot/key/check`), and the System page card
+  and the banner show it; a key pasted there is checked at once.
 
 ### 5.4 Data Dragon (static, official)
 

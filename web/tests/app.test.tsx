@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -84,10 +84,11 @@ describe("app shell", () => {
         : jsonResponse({}, 500),
     );
     renderApp("/system", fetchImpl);
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The backend is not answering");
+    const message = await screen.findByText(/The backend is not answering/);
+    const backendCard = message.closest("section");
+    if (backendCard === null) throw new Error("the message is not inside a card");
     healthy = true;
-    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await user.click(within(backendCard).getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("Running")).toBeInTheDocument();
     expect(requests.length).toBeGreaterThanOrEqual(2);
   });

@@ -1,6 +1,6 @@
 # Plan and status
 
-Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#11, #13–#15 done; Riot API next).
+Updated 2026-12-06 · M0 done · current milestone: **M1 Data** (#8–#15 done; recorder and replay next).
 
 A new session starts here: read this file, then [`CLAUDE.md`](../CLAUDE.md), then the docs the next
 issue needs. Update this file at the end of every milestone (status, what changed, next steps) and
@@ -11,7 +11,7 @@ whenever the plan changes.
 | Milestone | Status | Issues |
 |---|---|---|
 | M0 Foundation | **done** (2026-11-29) | #1 ✓ · #2 ✓ · #3 ✓ · #4 ✓ · #5 ✓ · #6 ✓ · #7 ✓ |
-| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 ✓ · #12 · #16 · #17 · #18 · #33 |
+| M1 Data | in progress | #8 ✓ · #9 ✓ · #10 ✓ · #11 ✓ · #15 ✓ · #14 ✓ · #13 ✓ · #12 ✓ · #16 · #17 · #18 · #33 |
 | M2 Post-game | planned | #19 · #20 · #21 · #22 · #23 |
 | M3 LLM & costs | not planned in detail | issues created when M2 closes |
 | M4 Pre-game | not planned in detail | |
@@ -73,15 +73,15 @@ maintainer before changing `.claude/settings.json` or repository settings.
 Done: #8 desktop skeleton (PR #32), #9 storage (PR #63), #10 secret store (PR #67, Windows smoke test
 reads Credential Manager), #15 event bus, lifecycle and watcher with `/api/events` (PR #68), #11 Data
 Dragon catalog (PR #69, ADR 0010), #14 LCU adapter (PR #74: lockfile, read-only allow-list,
-`ChampSelectUpdated`, real TLS tests), #13 Live Client adapter (`allgamedata` → name-free
-`LiveSnapshot`, `LiveTick` with drop-oldest handler queues, grace polls, `GameEnd` → post-game).
+`ChampSelectUpdated`, real TLS tests), #13 Live Client adapter (PR #75: `allgamedata` → name-free
+`LiveSnapshot`, `LiveTick` with drop-oldest handler queues, grace polls, `GameEnd` → post-game), and
+the #12 Riot API adapter (sliding-log rate limits per routing value and method, retries, raw matches
+and timelines, `RiotGateway` key state, System page card and renew-key banner).
 Dependabot security updates #64 and #65 merged.
 
 Notes for the next issues (design already decided in the docs):
 
-- **#12 Riot API adapter**: key from `SecretStore.get(SecretName.RIOT_API_KEY)`, header only; routing
-  from `domain/riot.py`; rate-limited queue per routing value (ARCHITECTURE §8).
-- Then #16 recorder and replay (also captures the game's `/swagger/v3/openapi.json` for the Live
+- Next: #16 recorder and replay (also captures the game's `/swagger/v3/openapi.json` for the Live
   Client contract test, TESTING), #17 doctor and System page, #18 `wardlight setup`, #33 tray status
   and Pause.
 - Unverified until a real game (R4): the game's certificate names `127.0.0.1` (the host-name check
@@ -109,7 +109,7 @@ Batched; the agent keeps working on everything that does not depend on them.
 |---|---|---|---|
 | R1 | ~~Install the Renovate app~~ | #7 | **closed**: no Renovate; pinned versions, Dependabot security updates only, one dependency update pass (one PR) at the end of each milestone |
 | R2 | Run once in WSL: `sudo apt install -y build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev` | Local `cargo clippy` of the desktop shell (Windows builds run in CI) | **done** |
-| R3 | Paste the Riot development key into `.env` (`WARDLIGHT_RIOT_API_KEY`) when the agent asks | #12, #19, #23 | later |
+| R3 | A Riot development key, to check the Riot API adapter against Riot (it expires 24 h after it is created). **To do:** get a key at <https://developer.riotgames.com>, run `cp -n .env.example .env` if `.env` does not exist, set `WARDLIGHT_RIOT_API_KEY=` in `.env` and tell the agent; it then runs `uv run wardlight doctor` (#17), which reports "accepted by Riot" without printing the key. Needed again for #19 and #23 | #12 (live check), #19, #23 | **open** |
 | R4 | Play a match with the recorder on, in mode B and with the desktop build | M1 done criteria, #23 | later |
 | R5 | Install a CI build of the desktop app on Windows and report what you see | #8 | **done** (2026-12-06, CI run #85, 0.1.0): SmartScreen warning (unsigned, expected); window, five tabs with empty states, tray menu, close-to-tray, second launch, Open logs folder, System status, Compact and Settings > API keys ok. tab bar scrollbar bug fixed (#72). **Open:** uninstall, to test with the first release |
 | R6 | Register Wardlight with Riot ([`RIOT_POLICY.md`](RIOT_POLICY.md#distribution-and-api-keys)) | M7 | **in progress**: personal API key applied for on 2026-11-29 (product "Wardlight", maintainer's own instance only); development key until approved |
@@ -130,7 +130,7 @@ Architecture decision records live in [`adr/`](adr/):
 
 ## Next steps
 
-1. #12 Riot API, #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`, #33 tray
-   status and Pause, each with its own PR (maintainer order, 2026-12-06).
+1. #16 recorder and replay, #17 doctor and System page, #18 `wardlight setup`, #33 tray status and
+   Pause, each with its own PR (maintainer order, 2026-12-06).
 2. Close M1: a real game recorded (R4), the end-of-milestone docs refresh and dependency pass, then
    ask the maintainer before merging the release PR (#31), which publishes the first release.

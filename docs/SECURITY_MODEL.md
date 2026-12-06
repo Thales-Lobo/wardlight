@@ -131,8 +131,13 @@ flowchart LR
 
 ### Riot API and Data Dragon (B3, B4)
 
-- The key goes only in the `X-Riot-Token` header, never in a query string. Riot's rate limits are
-  respected client-side, with retries and backoff on `429`.
+- The key goes only in the `X-Riot-Token` header, never in a query string. It is read from the
+  secret store for each request (so it is registered with the log redactor) and kept nowhere else;
+  to tell a new key from the old one, `RiotGateway` keeps a short SHA-256 fingerprint in memory.
+  Errors name the endpoint, never the Riot ID or PUUID asked for; PUUIDs and match ids are checked
+  against Riot's formats before they go into a URL path, and Riot IDs are percent-encoded.
+- Riot's rate limits are respected client-side (ARCHITECTURE §8), so a busy importer cannot get the
+  key blocked; `429` pauses are honored before any retry.
 - Data Dragon payloads are validated against the expected schema before they enter the catalog cache;
   versions, locales and icon names are checked against strict patterns before they become paths or
   URLs. Icons come from the backend's cache through the authenticated API, only for objects in the

@@ -1,5 +1,6 @@
 """Riot identifiers and routing (docs/SPEC.md §5.3, checked against Riot's docs on 2026-11-29)."""
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -98,3 +99,44 @@ class RiotId:
 
     def __str__(self) -> str:
         return f"{self.game_name}#{self.tag_line}"
+
+
+class InvalidRiotReferenceError(WardlightError):
+    """A PUUID or match id that does not have Riot's format (refused before any request)."""
+
+
+_PUUID = re.compile(r"^[A-Za-z0-9_-]{40,100}$")
+_MATCH_ID = re.compile(r"^([A-Z0-9]{2,5})_[0-9]{1,20}$")
+
+
+def check_puuid(puuid: str) -> str:
+    """The PUUID, if it has Riot's format (it is used in URL paths)."""
+    if not _PUUID.match(puuid):
+        raise InvalidRiotReferenceError("not a PUUID")
+    return puuid
+
+
+def match_platform(match_id: str) -> Platform:
+    """The platform a match id belongs to (`EUW1_7012345678` → `euw1`)."""
+    found = _MATCH_ID.match(match_id)
+    platform = found.group(1).lower() if found else ""
+    if platform not in Platform:
+        raise InvalidRiotReferenceError("not a match id")
+    return Platform(platform)
+
+
+@dataclass(frozen=True, slots=True)
+class RiotAccount:
+    """A Riot account as account-v1 returns it."""
+
+    puuid: str
+    riot_id: RiotId
+
+
+class RiotKeyState(StrEnum):
+    """What is known about the Riot API key in use."""
+
+    MISSING = "missing"
+    UNCHECKED = "unchecked"
+    VALID = "valid"
+    REJECTED = "rejected"

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useNavigate } from "react-router";
 
+import { RiotKeyBanner } from "../../features/system/RiotKeyBanner";
 import { useCompactMode } from "../compactMode";
 import { useShortcuts } from "../useShortcuts";
 import { Footer } from "./Footer";
@@ -22,6 +23,7 @@ export function Layout() {
       </a>
       <TopBar />
       <TabNav />
+      <RiotKeyBanner />
       <main id="content">
         <Outlet />
       </main>

@@ -4,6 +4,7 @@ Every value it reads or writes is handed to `on_secret_seen` (the log redactor i
 root), so a secret cannot appear in logs even when it has no recognisable shape.
 """
 
+import hashlib
 from collections.abc import Callable, Sequence
 
 from wardlight.application.ports.secrets import SecretBackend
@@ -37,6 +38,11 @@ class SecretStore:
                 self._on_secret_seen(value)
                 return value
         return None
+
+    def fingerprint(self, name: SecretName) -> str | None:
+        """A short digest of the effective value, to tell when it changed (never shown)."""
+        value = self.get(name)
+        return None if value is None else hashlib.sha256(value.encode()).hexdigest()[:16]
 
     def status(self, name: SecretName) -> SecretStatus:
         """Masked status of one secret, for the UI."""

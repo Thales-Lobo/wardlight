@@ -29,3 +29,21 @@ class InvalidPayloadError(WardlightError):
         super().__init__(f"{source} sent an invalid payload: {reason}")
         self.source = source
         self.reason = reason
+
+
+class AuthError(WardlightError):
+    """An external service refused the credentials, or none is configured (Riot 401/403)."""
+
+    def __init__(self, source: str, reason: str) -> None:
+        super().__init__(f"{source} refused the key: {reason}")
+        self.source = source
+        self.reason = reason
+
+
+class RateLimitedError(WardlightError):
+    """An external service asked to wait before the next request."""
+
+    def __init__(self, source: str, retry_after_s: float) -> None:
+        super().__init__(f"{source} rate limit reached: retry in {retry_after_s:.0f} s")
+        self.source = source
+        self.retry_after_s = retry_after_s

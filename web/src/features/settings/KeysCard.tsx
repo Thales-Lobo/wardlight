@@ -1,14 +1,9 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  type SecretName,
-  type SecretStatus,
-  useDeleteSecret,
-  useSecrets,
-  useSetSecret,
-} from "../../shared/api/queries";
+import { type SecretStatus, useDeleteSecret, useSecrets } from "../../shared/api/queries";
 import { Card } from "../../shared/ui/Card";
+import { SecretForm } from "../../shared/ui/SecretForm";
 
 /** API keys: masked status, paste a new value, remove. Values are never displayed. */
 export function KeysCard() {
@@ -29,34 +24,18 @@ export function KeysCard() {
 
 function SecretRow({ secret }: { secret: SecretStatus }) {
   const { t } = useTranslation();
-  const inputId = useId();
-  const [value, setValue] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
-  const save = useSetSecret();
+  const [removed, setRemoved] = useState<string | null>(null);
   const remove = useDeleteSecret();
   const label = t(`settings.keys.names.${secret.name}`);
 
-  const fail = (error: Error) => {
-    setNotice(t("settings.keys.failed", { reason: error.message }));
-  };
-  const submit = () => {
-    save.mutate(
-      { name: secret.name, value },
-      {
-        onSuccess: () => {
-          setValue("");
-          setNotice(t("settings.keys.saved"));
-        },
-        onError: fail,
-      },
-    );
-  };
-  const onRemove = (name: SecretName) => {
-    remove.mutate(name, {
+  const onRemove = () => {
+    remove.mutate(secret.name, {
       onSuccess: () => {
-        setNotice(t("settings.keys.removed"));
+        setRemoved(t("settings.keys.removed"));
       },
-      onError: fail,
+      onError: (error: Error) => {
+        setRemoved(t("settings.keys.failed", { reason: error.message }));
+      },
     });
   };
 
@@ -73,52 +52,22 @@ function SecretRow({ secret }: { secret: SecretStatus }) {
       </div>
       <p className="text-xs text-muted">{t(`settings.keys.hints.${secret.name}`)}</p>
       {secret.editable && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-          className="flex flex-wrap gap-2"
-        >
-          <label htmlFor={inputId} className="sr-only">
-            {t("settings.keys.newValue", { name: label })}
-          </label>
-          <input
-            id={inputId}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-            }}
-            placeholder={t("settings.keys.placeholder")}
-            className="min-w-0 flex-1 rounded-md border border-border bg-surface-2 px-2 py-1 text-sm"
-          />
-          <button
-            type="submit"
-            disabled={value.trim() === "" || save.isPending}
-            className="rounded-full border border-accent px-3 py-1 text-[13px] disabled:opacity-50"
-          >
-            {t("settings.keys.save")}
-          </button>
+        <SecretForm name={secret.name} label={label}>
           {secret.configured && (
             <button
               type="button"
               disabled={remove.isPending}
-              onClick={() => {
-                onRemove(secret.name);
-              }}
+              onClick={onRemove}
               className="rounded-full border border-border px-3 py-1 text-[13px] disabled:opacity-50"
             >
               {t("settings.keys.remove")}
             </button>
           )}
-        </form>
+        </SecretForm>
       )}
-      {notice !== null && (
+      {removed !== null && (
         <p role="status" className="text-xs text-muted">
-          {notice}
+          {removed}
         </p>
       )}
     </li>

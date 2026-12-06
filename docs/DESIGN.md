@@ -84,7 +84,12 @@ in game (full), post-game (link to the review). The browser tab title and favico
   horizontally at any width down to the 360 px minimum (checked at 1680, 1280, 800 and 360 px).
 - **System page** (route `/system`, not a tab): reached from the footer, the state chip menu and the
   tray. Rows of `StatusCheck` (check, result, fix), the live probe, the "renew your Riot key" field when
-  the key is rejected, and runtime metrics.
+  the key is rejected, and runtime metrics. The Riot API key card shows the key's state with a dot and
+  text (never color alone), when Riot last answered, the fix, "Check now" and the paste field.
+- **Riot key banner:** while Riot refuses the key, a quiet card with a warning border sits under the tab
+  bar on every page: what happened, the paste field and "Hide" (for this session). It goes away as
+  soon as a pasted key is accepted. A key set by an environment variable gets the same text without
+  the field ("change it there").
 - **Settings > Developer:** record, replay (1×/10×/instant), anonymize, evals, benchmark builder, open
   data folder. Collapsed by default; plain controls, no extra styling.
 - **Footer:** Riot legal boilerplate, version, link to System status.
