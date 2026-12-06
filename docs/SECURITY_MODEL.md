@@ -110,6 +110,16 @@ flowchart LR
 | SSE abuse | `fetch` streaming with the `Authorization` header (no `EventSource`, no token in the query); at most 4 streams per client (`429` above); 15 s heartbeats and a 30 s send timeout |
 | Error leaks | generic error bodies; stack traces only in logs |
 
+### Recordings
+
+- A recording keeps what the game showed, including in-game player names (the League client's
+  champion select session only through the allow-list: no hidden identity, and never a request
+  header, so never the lockfile password). It stays in the data folder; Settings > Developer says
+  so and offers Anonymize, which every fixture must go through (`tests/unit/test_fixtures.py`).
+- Recordings are named by plain file names checked against a strict pattern and the index; the API
+  never takes a path. Reading treats the file as untrusted: format and version first, bounded
+  line length, sample count and decompressed size, and only header, sample and footer lines.
+
 ### Game APIs (B1, B2)
 
 - TLS to the game and the client is verified against Riot's root CA (`certs/riotgames.pem`); only the

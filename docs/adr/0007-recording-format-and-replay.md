@@ -32,3 +32,13 @@ deterministically, stay small, and can be anonymized for public fixtures.
 
 - A full game is roughly 2000 samples; gzip keeps it in the low megabytes.
 - Unknown major versions are rejected with a clear message; minor additions are backward compatible.
+
+## Amendment (2026-12-06, #16)
+
+- League client champion select sessions are recorded in their raw shape but through the adapter's
+  allow-list of fields: a raw session carries other players' identities, which must never reach a
+  file (RIOT_POLICY rule 7). Live Client payloads stay raw.
+- The ports are `LeagueClientSource` and `LiveGameSource` (`application/ports/game.py`); one
+  `ReplaySources` object implements both, and the watcher reads them through `GameSources`, which
+  switches between the real adapters and a replay at runtime (replay is reachable from the UI).
+- Each recording also captures the game's OpenAPI spec once, for the contract tests.

@@ -479,16 +479,33 @@ A recording is a gzip-compressed JSON Lines file (`.jsonl.gz`) in `<data>/record
 {"type":"footer","t":2051.4,"samples":1987}
 ```
 
-- `t` is seconds since the recording started (monotonic clock).
-- Live Client: `allgamedata` every poll (it already contains the event list). LCU: gameflow phase and
-  champion select session, written only when they change.
-- Replay builds `ReplayLiveClient` and `ReplayLcu` adapters that implement the same ports and answer
-  with the latest sample at or before the replay clock (`1x`, `10x`, or `instant`, which advances
-  sample by sample). Everything above the ports cannot tell replay from a real game.
-- The anonymizer replaces every player identity (Riot ID, game name, tag line, summoner name, PUUID,
-  summoner and obfuscated IDs) with stable placeholders (`Player 1`…`Player 10`, team-ordered), also
-  inside event fields that reference names, and sets `anonymized: true`. Fixtures in `tests/fixtures/`
-  must be anonymized; a test enforces it.
+- `t` is seconds since the recording started (monotonic clock). `status` is 200 when `data` holds the
+  answer and null otherwise; `error` then says why (`no game`, `no answer`, or the domain error's
+  name). The gzip header carries no file name or time, so the same samples give the same bytes.
+- Live Client: `allgamedata` every poll (it already contains the event list), and the game's own
+  `/swagger/v3/openapi.json` once per game (endpoint `openapi`) for the contract tests. LCU: gameflow
+  phase and champion select session, written only when they change. The session is written in its
+  raw shape but through the adapter's allow-list of fields, so no identity reaches a file.
+- Recording (`application/recording.py`): the LCU and Live Client adapters send what they read to
+  `GameRecorder` (their `SampleSink`) while recording is on. A file opens when the lifecycle leaves
+  `IDLE`, starting with the latest answer of each source at `t` 0, and closes when it is back to
+  `IDLE`; it is then indexed in `recordings`. Recording pauses during a replay.
+- Replay (`adapters/outbound/recording/replay.py`, `application/replay.py`): `ReplaySources`
+  implements `LeagueClientSource` and `LiveGameSource` from a recording and answers with the latest
+  sample at or before the replay clock (`1x`, `10x`, or `instant`, one sample per poll), mapped by
+  the same functions as a live game. The watcher reads `GameSources`, which switches between the
+  real adapters and a replay at runtime (and polls at the replay's pace). Everything above the
+  ports cannot tell replay from a real game; `tests/integration/test_record_replay.py` checks it.
+- Reading is strict (a recording may come from someone else): format and major version first, then
+  bounded line length, sample count and decompressed size. Samples are kept compressed in memory.
+- The anonymizer replaces every player identity (Riot ID, game name, tag line, summoner name) with
+  stable placeholders (`Player 1#WL01`…, numbered in the game's player order, so team-ordered) in
+  the fields that hold names: the player list, the active player, the events' name fields, and
+  free text in event fields it does not know. A bare game name two players share becomes
+  `Player 0`, which names no one, as in the game. Other data is untouched (a player named after a
+  champion changes no champion). It sets `anonymized: true`. Fixtures in `tests/fixtures/` must be
+  anonymized; `tests/unit/test_fixtures.py` enforces it. `scripts/make_synthetic_recording.py`
+  builds the synthetic game fixture.
 - Version bumps are additive where possible; readers reject unknown major versions with a clear error.
 
 ## 13. Benchmarks format (v1)

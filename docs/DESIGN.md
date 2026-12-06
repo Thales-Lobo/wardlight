@@ -91,7 +91,10 @@ in game (full), post-game (link to the review). The browser tab title and favico
   soon as a pasted key is accepted. A key set by an environment variable gets the same text without
   the field ("change it there").
 - **Settings > Developer:** record, replay (1×/10×/instant), anonymize, evals, benchmark builder, open
-  data folder. Collapsed by default; plain controls, no extra styling.
+  data folder. Collapsed by default (nothing is polled until it is opened); plain controls, no extra
+  styling. Since #16: the "Record games" checkbox with what it is doing, the replay speed, the
+  running replay (file, speed, position) with "Stop replay", and the recordings (name, date, length,
+  size, "anonymized") with Replay, Anonymize and Delete (a second click confirms).
 - **Footer:** Riot legal boilerplate, version, link to System status.
 
 ## Desktop window and tray
