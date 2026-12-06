@@ -131,7 +131,7 @@ src/wardlight/
   adapters/
     inbound/        api/ (FastAPI, SSE, auth), cli/ (typer)
     outbound/       live_client/, lcu/, game/ (their TLS), riot_api/, ddragon/,
-                    llm/ (ollama, anthropic, openai_compat),
+                    llm/ (ollama, anthropic, openai_compat), system/ (disk, process, routes),
                     storage/ (SQLModel models, repositories, alembic/), secrets/, recording/, system/
   prompts/          one versioned prompt file per feature
   bootstrap.py      composition root

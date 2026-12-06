@@ -257,3 +257,20 @@ async def test_back_in_the_lobby_ends_the_game_without_grace() -> None:
     assert await watcher.poll_once() is GamePhase.IN_GAME
     assert await watcher.poll_once() is GamePhase.IDLE
     assert [e for e in events if isinstance(e, GameEnded)] == [GameEnded(AT, game_time_s=60.0)]
+
+
+async def test_polls_errors_and_latency_are_counted_per_source() -> None:
+    ticks = iter([0.0, 0.004, 1.0, 1.002, 2.0, 2.010, 3.0, 3.001])
+    source = Flaky(1, SourceUnavailableError("LCU", "no answer in time"))
+    watcher = GameWatcher(source, source, EventBus(), timer=lambda: next(ticks))
+    await watcher.poll_once()  # LCU fails; the Live Client is asked (no client: a game may run)
+    await watcher.poll_once()  # LCU says Lobby: the Live Client is not asked
+    stats = {s.source: s for s in watcher.source_stats()}
+    lcu, live = stats["LCU"], stats["Live Client"]
+    assert (lcu.polls, lcu.errors, lcu.error_rate) == (2, 1, 0.5)
+    assert lcu.last_latency_ms == pytest.approx(10.0)
+    assert lcu.average_latency_ms == pytest.approx(4.0 + 0.2 * (10.0 - 4.0))
+    assert (live.polls, live.errors) == (1, 0)
+    assert live.last_latency_ms == pytest.approx(2.0)
+    assert lcu.last_error is None  # the second poll answered
+    assert watcher.client_phase == "Lobby"

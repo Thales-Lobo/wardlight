@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
@@ -16,6 +16,7 @@ from wardlight.adapters.inbound.api.security import SecurityPolicy
 from wardlight.adapters.outbound.ddragon.client import DataDragon
 from wardlight.adapters.outbound.lcu.client import LcuClient
 from wardlight.adapters.outbound.live_client.client import LiveClient
+from wardlight.adapters.outbound.llm.ollama import OllamaServer
 from wardlight.adapters.outbound.recording.folder import RecordingFolder
 from wardlight.adapters.outbound.riot_api.client import RiotApiClient
 from wardlight.adapters.outbound.secrets.credential_manager import CredentialManagerSecrets
@@ -28,8 +29,11 @@ from wardlight.adapters.outbound.storage.repositories import (
     SqlRecordingRepository,
     SqlSettingsRepository,
 )
+from wardlight.adapters.outbound.system.host import Host
+from wardlight.adapters.outbound.system.routes import RouteProber
 from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
+from wardlight.application.doctor import Diagnosis, Doctor, DoctorSources, GameRoutes
 from wardlight.application.events import PhaseChanged
 from wardlight.application.health import GetHealth
 from wardlight.application.ports.secrets import SecretBackend
@@ -41,6 +45,8 @@ from wardlight.application.watcher import GameWatcher
 from wardlight.config import DESKTOP_ORIGINS, Runtime, Settings
 from wardlight.domain.secrets import SecretName
 from wardlight.logging_config import SecretRedactor, configure_logging
+
+LIVE_CLIENT_PORT = 2999
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +81,21 @@ class Application:
     version: str
     redactor: SecretRedactor
     storage: Storage
+    doctor: Doctor
+    watcher: GameWatcher
+    closers: tuple[Callable[[], Awaitable[None]], ...]
+
+    async def diagnose(self, *, probe: bool) -> Diagnosis:
+        """`wardlight doctor`: poll the sources once, run the checks (and the probe), clean up."""
+        await asyncio.to_thread(self.storage.database.migrate)
+        try:
+            await self.watcher.poll_once()
+            checks = await self.doctor.checks()
+            routes = await self.doctor.probe() if probe else []
+        finally:
+            for close in self.closers:
+                await close()
+        return Diagnosis(checks, routes)
 
     def prepare_runtime(self) -> None:
         """Create the data directory and configure logging (side effects kept out of building)."""
@@ -117,19 +138,22 @@ def build_secret_store(
     return SecretStore(backends, on_secret_seen=redactor.add)
 
 
-def build_application(settings: Settings, environ: Mapping[str, str] | None = None) -> Application:
-    """Build the application object graph. `environ` defaults to `os.environ` (no `.env`)."""
-    known = [settings.api_token.get_secret_value()] if settings.api_token else []
-    redactor = SecretRedactor(known)
-    secrets = build_secret_store(settings, redactor, os.environ if environ is None else environ)
-    storage = build_storage(settings)
-    http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
-    catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
-    riot_api = RiotApiClient(
-        http, key=lambda: asyncio.to_thread(secrets.get, SecretName.RIOT_API_KEY)
-    )
-    riot = RiotGateway(riot_api, secrets, storage.accounts)
-    bus = EventBus()
+@dataclass(frozen=True, slots=True)
+class Game:
+    """The game sources and what reads, records and replays them."""
+
+    lcu: LcuClient
+    live: LiveClient
+    recorder: GameRecorder
+    watcher: GameWatcher
+    recordings: Recordings
+    replay: ReplayService
+
+
+def build_game(
+    settings: Settings, redactor: SecretRedactor, storage: Storage, bus: EventBus
+) -> Game:
+    """Game adapters (recording to the recorder), the watcher, recordings and replay."""
     folder = RecordingFolder(settings.data_dir)
     recorder = GameRecorder(
         folder,
@@ -152,27 +176,82 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
     recordings = Recordings(folder, storage.recordings)
     replay = ReplayService(sources, folder, recordings, recorder, watcher)
     bus.subscribe(PhaseChanged, recorder.on_phase)
+    return Game(lcu, live, recorder, watcher, recordings, replay)
+
+
+def build_doctor(
+    settings: Settings,
+    game: Game,
+    *,
+    riot: RiotGateway,
+    catalog: CatalogService,
+    secrets: SecretStore,
+    models: OllamaServer,
+) -> Doctor:
+    """The System page's checks, probe and runtime figures."""
+    live_url = httpx2.URL(settings.live_client_url)
+    routes = GameRoutes(live_url.host, live_url.port or LIVE_CLIENT_PORT, settings.lcu_host)
+    sources = DoctorSources(
+        watcher=game.watcher,
+        lockfile=game.lcu,
+        replay=game.replay,
+        riot=riot,
+        catalog=catalog,
+        models=models,
+        secrets=secrets,
+        host=Host(),
+        probe=RouteProber(),
+        routes=routes,
+        data_dir=settings.data_dir,
+        database=settings.data_dir / DATABASE_FILE,
+    )
+    return Doctor(sources)
+
+
+def build_application(settings: Settings, environ: Mapping[str, str] | None = None) -> Application:
+    """Build the application object graph. `environ` defaults to `os.environ` (no `.env`)."""
+    known = [settings.api_token.get_secret_value()] if settings.api_token else []
+    redactor = SecretRedactor(known)
+    secrets = build_secret_store(settings, redactor, os.environ if environ is None else environ)
+    storage = build_storage(settings)
+    http = httpx2.AsyncClient(headers={"User-Agent": f"Wardlight/{__version__}"})
+    catalog = CatalogService(DataDragon(http, settings.data_dir / "ddragon"))
+    riot_api = RiotApiClient(
+        http, key=lambda: asyncio.to_thread(secrets.get, SecretName.RIOT_API_KEY)
+    )
+    riot = RiotGateway(riot_api, secrets, storage.accounts)
+    bus = EventBus()
+    game = build_game(settings, redactor, storage, bus)
+    ollama = OllamaServer(settings.ollama_url)
+    doctor = build_doctor(
+        settings, game, riot=riot, catalog=catalog, secrets=secrets, models=ollama
+    )
+    closers = (
+        game.lcu.aclose,
+        game.live.aclose,
+        ollama.aclose,
+        http.aclose,
+        storage.database.dispose,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await asyncio.to_thread(storage.database.migrate)
-        await recorder.load()
+        await game.recorder.load()
         await bus.start()
         if settings.replay_file is not None:
-            await replay.start_file(settings.replay_file, settings.replay_speed)
-        watching = asyncio.create_task(watcher.run(), name="game-watcher")
+            await game.replay.start_file(settings.replay_file, settings.replay_speed)
+        watching = asyncio.create_task(game.watcher.run(), name="game-watcher")
         checking = asyncio.create_task(riot.check_key(), name="riot-key-check")
         yield
         for task in (watching, checking):
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
-        await recorder.close()
+        await game.recorder.close()
         await bus.stop()
-        await lcu.aclose()
-        await live.aclose()
-        await http.aclose()
-        await storage.database.dispose()
+        for close in closers:
+            await close()
 
     get_health = GetHealth(version=__version__, runtime=settings.runtime.value)
     api = create_api(
@@ -180,19 +259,28 @@ def build_application(settings: Settings, environ: Mapping[str, str] | None = No
             get_health=get_health,
             secrets=secrets,
             bus=bus,
-            current_phase=lambda: watcher.phase,
+            current_phase=lambda: game.watcher.phase,
             catalog=catalog,
             riot=riot,
-            recorder=recorder,
-            recordings=recordings,
-            replay=replay,
+            recorder=game.recorder,
+            recordings=game.recordings,
+            replay=game.replay,
+            doctor=doctor,
         ),
         version=__version__,
         policy=build_security_policy(settings),
         cors_origins=DESKTOP_ORIGINS if settings.runtime is Runtime.DESKTOP else (),
         web_dist=settings.resolved_web_dist(),
+        metrics=settings.metrics_enabled,
         lifespan=lifespan,
     )
     return Application(
-        settings=settings, api=api, version=__version__, redactor=redactor, storage=storage
+        settings=settings,
+        api=api,
+        version=__version__,
+        redactor=redactor,
+        storage=storage,
+        doctor=doctor,
+        watcher=game.watcher,
+        closers=closers,
     )

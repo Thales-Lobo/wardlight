@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from tests.unit.application.test_catalog_service import FakeSource
+from tests.unit.application.test_doctor import Setup as DoctorSetup
 from tests.unit.application.test_recording_service import FakeRecordings, FakeSettings
 from tests.unit.application.test_riot_gateway import make as make_riot
 from wardlight.adapters.inbound.api.app import ApiDependencies
@@ -53,5 +54,6 @@ def dependencies(
         "recorder": recorder,
         "recordings": recordings,
         "replay": ReplayService(sources, folder, recordings, recorder, watcher),
+        "doctor": DoctorSetup().doctor(),
     }
     return ApiDependencies(**{**defaults, **overrides})

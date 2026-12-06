@@ -61,7 +61,6 @@
     "backend": "Backend",
     "running": "Running",
     "version": "Version",
-    "runtime": "Runtime",
     "unreachable": "The backend is not answering. Restart Wardlight; if it keeps failing, open the logs folder.",
     "riotKey": {
       "title": "Riot API key",
@@ -81,7 +80,44 @@
         "rejected": "The key is invalid, expired or revoked. Development keys expire every 24 hours: get a new one at developer.riotgames.com and paste it below."
       },
       "fromEnvironment": "This key is set by an environment variable or a Docker secret: change it there and restart Wardlight."
-    }
+    },
+    "checks": {
+      "title": "Checks",
+      "again": "Run again",
+      "running": "Checking…",
+      "status": {
+        "ok": "OK",
+        "info": "Info",
+        "warn": "Warning",
+        "fail": "Failed"
+      }
+    },
+    "probe": {
+      "title": "Live probe",
+      "intro": "Tries every route to the game and the League client and says which one connects. Start a game first (a Practice Tool game is enough) to test the game's route.",
+      "run": "Probe routes",
+      "running": "Probing…",
+      "source": "Source",
+      "route": "Route",
+      "result": "Result",
+      "configured": "in use",
+      "results": {
+        "connects": "Connects",
+        "refused": "Refused",
+        "timeout": "No answer",
+        "unresolved": "Unknown host"
+      }
+    },
+    "metrics": {
+      "title": "Runtime",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "database": "Database",
+      "uptime": "Uptime",
+      "noPolls": "No polls yet.",
+      "polls": "{{polls}} polls · {{errors}} % errors · {{latency}} ms"
+    },
+    "runtime": "Runtime"
   },
   "startup": {
     "starting": "Starting Wardlight…",

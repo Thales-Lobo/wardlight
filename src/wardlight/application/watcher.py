@@ -10,6 +10,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from wardlight.application.bus import EventBus
@@ -22,6 +23,7 @@ from wardlight.application.events import (
 )
 from wardlight.application.ports.game import LeagueClientSource, LiveGameSource
 from wardlight.domain.champ_select import ChampSelect
+from wardlight.domain.doctor import SourceStats
 from wardlight.domain.errors import WardlightError
 from wardlight.domain.lifecycle import GamePhase, Observation, live_game_possible, next_phase
 from wardlight.domain.live_game import LiveSnapshot
@@ -29,7 +31,30 @@ from wardlight.domain.live_game import LiveSnapshot
 POLL_INTERVAL_S = 1.0
 LIVE_GRACE_POLLS = 3
 """Missed Live Client polls in a row that still count as the same running game."""
+LATENCY_SMOOTHING = 0.2
+"""Weight of the newest poll in the average latency (an exponential moving average)."""
 _log = logging.getLogger(__name__)
+
+
+@dataclass(slots=True)
+class _Counts:
+    polls: int = 0
+    errors: int = 0
+    last_ms: float | None = None
+    average_ms: float | None = None
+    last_error: str | None = None
+
+    def add(self, latency_ms: float, *, error: str | None = None) -> None:
+        self.polls += 1
+        self.errors += error is not None
+        self.last_error = error
+        self.last_ms = latency_ms
+        previous = self.average_ms
+        self.average_ms = (
+            latency_ms
+            if previous is None
+            else previous + LATENCY_SMOOTHING * (latency_ms - previous)
+        )
 
 
 def _utc_now() -> datetime:
@@ -48,6 +73,7 @@ class GameWatcher:
         clock: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = _utc_now,
         interval_s: float = POLL_INTERVAL_S,
+        timer: Callable[[], float] = time.perf_counter,
     ) -> None:
         self._client = client
         self._live = live
@@ -64,15 +90,31 @@ class GameWatcher:
         self._live_misses = 0
         self._last_select: ChampSelect | None = None
         self._failing: set[str] = set()
+        self._client_phase: str | None = None
+        self._timer = timer
+        self._counts: dict[str, _Counts] = {}
 
     @property
     def phase(self) -> GamePhase:
         """The last computed phase."""
         return self._phase
 
+    @property
+    def client_phase(self) -> str | None:
+        """The League client's phase at the last poll (None when it did not answer)."""
+        return self._client_phase
+
+    def source_stats(self) -> list[SourceStats]:
+        """Polls, errors and latency per source since the app started (runtime metrics)."""
+        return [
+            SourceStats(source, c.polls, c.errors, c.last_ms, c.average_ms, c.last_error)
+            for source, c in self._counts.items()
+        ]
+
     async def poll_once(self) -> GamePhase:
         """Observe the sources once, publish what changed, return the phase."""
         client_phase = await self._read("LCU", self._client.gameflow_phase)
+        self._client_phase = client_phase
         fresh, snapshot = await self._read_live(client_phase)
         observation = Observation(
             client_phase,
@@ -103,13 +145,17 @@ class GameWatcher:
 
     async def _read[T](self, source: str, read: Callable[[], Awaitable[T | None]]) -> T | None:
         """Read one source; a failure reads as "not answering" and is logged once per outage."""
+        counts = self._counts.setdefault(source, _Counts())
+        started = self._timer()
         try:
             value = await read()
         except WardlightError as exc:
+            counts.add((self._timer() - started) * 1000, error=str(exc))
             if source not in self._failing:
                 self._failing.add(source)
                 _log.warning("game source failing: %s", exc)
             return None
+        counts.add((self._timer() - started) * 1000)
         if source in self._failing:
             self._failing.discard(source)
             _log.info("game source answers again: %s", source)

@@ -10,8 +10,10 @@ from typer.testing import CliRunner
 from wardlight import __version__
 from wardlight.adapters.inbound.cli import serve as serving
 from wardlight.adapters.inbound.cli.app import build_cli
+from wardlight.application.doctor import Diagnosis
 from wardlight.bootstrap import build_application
 from wardlight.config import Settings
+from wardlight.domain.doctor import CheckResult, CheckStatus, RouteProbe, RouteResult
 
 runner = CliRunner()
 
@@ -145,3 +147,44 @@ def test_anonymize_writes_a_copy(settings: Settings, tmp_path: Path) -> None:
     assert calls == [(SYNTHETIC, tmp_path / "copy.jsonl.gz")]
     without = runner.invoke(cli_for(settings), ["anonymize", str(SYNTHETIC), str(tmp_path / "x")])
     assert without.exit_code != 0
+
+
+def test_doctor_prints_each_check_with_its_fix_and_fails_on_a_failed_check(
+    settings: Settings,
+) -> None:
+    class Handle:
+        api = None
+
+        def prepare_runtime(self) -> None:
+            return None
+
+        async def diagnose(self, *, probe: bool) -> Diagnosis:
+            checks = [
+                CheckResult("disk", "Disk space", CheckStatus.OK, "50 GB free."),
+                CheckResult("riot_key", "Riot API key", CheckStatus.FAIL, "Refused.", "Renew it."),
+            ]
+            route = RouteProbe("LCU", "127.0.0.1", 54321, RouteResult.CONNECTS, configured=True)
+            return Diagnosis(checks, [route] if probe else [])
+
+    cli = build_cli(lambda _: Handle(), settings_factory=lambda: settings)  # type: ignore[arg-type,return-value]
+    result = runner.invoke(cli, ["doctor", "--probe"])
+    assert result.exit_code == 1
+    assert result.stdout.splitlines() == [
+        "[ ok ] Disk space: 50 GB free.",
+        "[FAIL] Riot API key: Refused.",
+        "       Renew it.",
+        "Routes to the game:",
+        "  LCU 127.0.0.1:54321: connects (configured)",
+    ]
+
+
+def test_doctor_runs_against_the_real_application_offline(
+    settings: Settings, tmp_path: Path
+) -> None:
+    offline = settings.model_copy(
+        update={"lcu_lockfile": tmp_path / "no-lockfile", "ollama_url": "http://127.0.0.1:9"}
+    )
+    result = runner.invoke(cli_for(offline), ["doctor"])
+    assert "[info] League client: Not running" in result.stdout
+    assert "Data Dragon" in result.stdout
+    assert result.exit_code in {0, 1}

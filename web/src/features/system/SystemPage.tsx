@@ -2,9 +2,12 @@ import { useTranslation } from "react-i18next";
 
 import { useHealth } from "../../shared/api/queries";
 import { Card, type CardStatus } from "../../shared/ui/Card";
+import { ChecksCard } from "./ChecksCard";
+import { ProbeCard } from "./ProbeCard";
 import { RiotKeyCard } from "./RiotKeyCard";
+import { RuntimeCard } from "./RuntimeCard";
 
-/** System page: backend health and the Riot API key; the doctor's checks join them (#17). */
+/** System page: the doctor's checks, the Riot key, the live probe and runtime figures. */
 export function SystemPage() {
   const { t } = useTranslation();
   const health = useHealth();
@@ -29,7 +32,10 @@ export function SystemPage() {
           </dl>
         )}
       </Card>
+      <ChecksCard />
       <RiotKeyCard />
+      <ProbeCard />
+      <RuntimeCard />
     </div>
   );
 }

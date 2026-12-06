@@ -229,6 +229,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/system/checks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Run Checks */
+    post: operations["runChecks"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/system/probe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Probe */
+    post: operations["probeRoutes"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/system/runtime": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Runtime */
+    get: operations["getRuntime"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -253,6 +304,27 @@ export interface components {
       /** Version */
       version: string;
     };
+    /**
+     * CheckOut
+     * @description One check, with what to do when it is not ok.
+     */
+    CheckOut: {
+      /** Fix */
+      fix: string | null;
+      /** Id */
+      id: string;
+      status: components["schemas"]["CheckStatus"];
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+    };
+    /**
+     * CheckStatus
+     * @description How a check went. `info` is neither good nor bad: not applicable now, or optional.
+     * @enum {string}
+     */
+    CheckStatus: "ok" | "info" | "warn" | "fail";
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -392,6 +464,43 @@ export interface components {
      */
     RiotKeyState: "missing" | "unchecked" | "valid" | "rejected";
     /**
+     * RouteOut
+     * @description One route to a game source.
+     */
+    RouteOut: {
+      /** Configured */
+      configured: boolean;
+      /** Host */
+      host: string;
+      /** Port */
+      port: number;
+      result: components["schemas"]["RouteResult"];
+      /** Source */
+      source: string;
+    };
+    /**
+     * RouteResult
+     * @description What a connection attempt to one host and port found.
+     * @enum {string}
+     */
+    RouteResult: "connects" | "refused" | "timeout" | "unresolved";
+    /**
+     * RuntimeOut
+     * @description The running app.
+     */
+    RuntimeOut: {
+      /** Cpu Percent */
+      cpu_percent: number;
+      /** Database Bytes */
+      database_bytes: number;
+      /** Rss Bytes */
+      rss_bytes: number;
+      /** Sources */
+      sources: components["schemas"]["SourceOut"][];
+      /** Uptime S */
+      uptime_s: number;
+    };
+    /**
      * SecretIn
      * @description A new secret value. Validation errors never echo it.
      */
@@ -430,6 +539,26 @@ export interface components {
       masked: string | null;
       name: components["schemas"]["SecretName"];
       source: components["schemas"]["SecretSource"] | null;
+    };
+    /**
+     * SourceOut
+     * @description Polls of one game source.
+     */
+    SourceOut: {
+      /** Average Latency Ms */
+      average_latency_ms: number | null;
+      /** Error Rate */
+      error_rate: number;
+      /** Errors */
+      errors: number;
+      /** Last Error */
+      last_error: string | null;
+      /** Last Latency Ms */
+      last_latency_ms: number | null;
+      /** Polls */
+      polls: number;
+      /** Source */
+      source: string;
     };
     /** ValidationError */
     ValidationError: {
@@ -873,6 +1002,66 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  runChecks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CheckOut"][];
+        };
+      };
+    };
+  };
+  probeRoutes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RouteOut"][];
+        };
+      };
+    };
+  };
+  getRuntime: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuntimeOut"];
         };
       };
     };

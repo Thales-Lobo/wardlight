@@ -13,6 +13,10 @@ export type Recorder = components["schemas"]["RecorderOut"];
 export type Recording = components["schemas"]["RecordingOut"];
 export type Replay = components["schemas"]["ReplayOut"];
 export type ReplaySpeed = components["schemas"]["ReplaySpeed"];
+export type Check = components["schemas"]["CheckOut"];
+export type CheckStatus = Check["status"];
+export type Route = components["schemas"]["RouteOut"];
+export type Runtime = components["schemas"]["RuntimeOut"];
 
 export const queryKeys = {
   health: ["health"] as const,
@@ -21,6 +25,8 @@ export const queryKeys = {
   recorder: ["recorder"] as const,
   recordings: ["recordings"] as const,
   replay: ["replay"] as const,
+  checks: ["system", "checks"] as const,
+  runtime: ["system", "runtime"] as const,
 };
 
 /** Backend liveness, version and runtime mode. */
@@ -251,5 +257,46 @@ export function useStopReplay() {
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.replay, data);
     },
+  });
+}
+
+/** The doctor's checks: run when first asked for, then only on request (they reach out). */
+export function useChecks() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.checks,
+    queryFn: async (): Promise<Check[]> => {
+      const { data, error, response } = await api.POST("/api/system/checks");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Try every route to the game. */
+export function useProbe() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: async (): Promise<Route[]> => {
+      const { data, error, response } = await api.POST("/api/system/probe");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+  });
+}
+
+/** Poll statistics, CPU, memory, database size; refreshed every 5 seconds. */
+export function useRuntime() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.runtime,
+    queryFn: async (): Promise<Runtime> => {
+      const { data, error, response } = await api.GET("/api/system/runtime");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    refetchInterval: 5_000,
   });
 }
