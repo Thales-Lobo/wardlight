@@ -14,6 +14,8 @@ import platformdirs
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from wardlight.domain.recording import ReplaySpeed
+
 APP_NAME = "wardlight"
 _SOURCE_ROOT = Path(__file__).resolve().parents[2]
 DESKTOP_ORIGINS = ("http://tauri.localhost", "https://tauri.localhost", "tauri://localhost")
@@ -82,6 +84,9 @@ class Settings(BaseSettings):
         default="https://127.0.0.1:2999", pattern=r"^https://[A-Za-z0-9.-]{1,253}(:\d{1,5})?$"
     )
     poll_interval_s: float = Field(default=1.0, ge=0.25, le=10.0)
+    record_games: bool = False
+    replay_file: Path | None = None
+    replay_speed: ReplaySpeed = ReplaySpeed.REAL_TIME
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["console", "json"] = "console"
     metrics_enabled: bool = False

@@ -2,31 +2,19 @@
 
 from fastapi.testclient import TestClient
 
-from tests.unit.application.test_catalog_service import FakeSource
+from tests.integration.api_deps import dependencies
 from tests.unit.application.test_riot_gateway import FakeRiot, make
 from tests.unit.application.test_secret_store import RIOT_KEY
-from wardlight.adapters.inbound.api.app import ApiDependencies, create_api
+from wardlight.adapters.inbound.api.app import create_api
 from wardlight.adapters.inbound.api.security import SecurityPolicy
-from wardlight.application.bus import EventBus
-from wardlight.application.catalog import CatalogService
-from wardlight.application.health import GetHealth
-from wardlight.application.secrets import SecretStore
 from wardlight.domain.errors import AuthError
-from wardlight.domain.lifecycle import GamePhase
 
 ORIGIN = "http://127.0.0.1:8765"
 
 
 def client_for(key: str | None = RIOT_KEY) -> tuple[TestClient, FakeRiot]:
     gateway, riot, _ = make(key=key)
-    deps = ApiDependencies(
-        get_health=GetHealth(version="1.0.0", runtime="native"),
-        secrets=SecretStore([], on_secret_seen=lambda _: None),
-        bus=EventBus(),
-        current_phase=lambda: GamePhase.IDLE,
-        catalog=CatalogService(FakeSource([], [])),
-        riot=gateway,
-    )
+    deps = dependencies(riot=gateway)
     policy = SecurityPolicy(
         allowed_hosts=frozenset({"127.0.0.1"}), allowed_origins=frozenset({ORIGIN})
     )

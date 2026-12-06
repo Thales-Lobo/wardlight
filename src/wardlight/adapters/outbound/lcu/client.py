@@ -9,7 +9,6 @@ their retry: a failed poll is logged and the next one tries again.
 """
 
 import asyncio
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -18,15 +17,16 @@ import httpx2
 
 from wardlight.adapters.outbound.game.tls import certificate_rejection, riot_tls_context
 from wardlight.adapters.outbound.lcu.lockfile import Lockfile, read_lockfile
-from wardlight.adapters.outbound.lcu.models import to_champ_select
+from wardlight.adapters.outbound.lcu.models import allow_listed_session, to_champ_select, to_phase
+from wardlight.application.ports.recording import SampleSink
 from wardlight.domain.champ_select import ChampSelect
-from wardlight.domain.errors import InvalidPayloadError, SourceUnavailableError
+from wardlight.domain.errors import InvalidPayloadError, SourceUnavailableError, WardlightError
+from wardlight.domain.recording import LCU_PHASE, LCU_SESSION, SampleSource
 
 GAMEFLOW_PHASE: Final = "/lol-gameflow/v1/gameflow-phase"
 CHAMP_SELECT_SESSION: Final = "/lol-champ-select/v1/session"
 ALLOWED_PATHS: Final = frozenset({GAMEFLOW_PHASE, CHAMP_SELECT_SESSION})
 TIMEOUT: Final = httpx2.Timeout(2.0, connect=1.0)
-_PHASE = re.compile(r"^[A-Za-z]{1,32}$")
 _NOT_FOUND = 404
 
 
@@ -41,8 +41,10 @@ class LcuClient:
         on_secret_seen: Callable[[str], None],
         host: str = "127.0.0.1",
         transport: httpx2.AsyncBaseTransport | None = None,
+        sink: SampleSink | None = None,
     ) -> None:
         self._lockfile = lockfile
+        self._sink = sink
         self._tls = riot_tls_context(ca_path, check_hostname=False)
         self._on_secret_seen = on_secret_seen
         self._host = host
@@ -52,16 +54,11 @@ class LcuClient:
 
     async def gameflow_phase(self) -> str | None:
         """Phase name (`Lobby`, `ChampSelect`, `InProgress`…), or None when the client is down."""
-        payload = await self._get(GAMEFLOW_PHASE)
-        if payload is None:
-            return None
-        if not isinstance(payload, str) or not _PHASE.match(payload):
-            raise InvalidPayloadError("LCU", "the gameflow phase is not a phase name")
-        return payload
+        return await self._observed(LCU_PHASE, GAMEFLOW_PHASE, to_phase)
 
     async def champ_select(self) -> ChampSelect | None:
         """The champion select session without identities, or None outside champion select."""
-        payload = await self._get(CHAMP_SELECT_SESSION)
+        payload = await self._observed(LCU_SESSION, CHAMP_SELECT_SESSION, allow_listed_session)
         return None if payload is None else to_champ_select(payload)
 
     async def aclose(self) -> None:
@@ -70,6 +67,20 @@ class LcuClient:
             await self._http.aclose()
         self._http = None
         self._connected_to = None
+
+    async def _observed[T](self, endpoint: str, path: str, keep: Callable[[object], T]) -> T | None:
+        """The payload reduced by `keep` (identities never leave), also sent to the sink if on."""
+        sink = self._sink if self._sink is not None and self._sink.active else None
+        try:
+            payload = await self._get(path)
+            kept = None if payload is None else keep(payload)
+        except WardlightError as exc:
+            if sink is not None:
+                sink.record(SampleSource.LCU, endpoint, None, type(exc).__name__)
+            raise
+        if sink is not None:
+            sink.record(SampleSource.LCU, endpoint, kept, None if kept is not None else "no answer")
+        return kept
 
     async def _get(self, path: str) -> object | None:
         if path not in ALLOWED_PATHS:

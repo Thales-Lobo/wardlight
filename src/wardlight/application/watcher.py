@@ -54,7 +54,8 @@ class GameWatcher:
         self._bus = bus
         self._clock = clock
         self._now = now
-        self._interval_s = interval_s
+        self.interval_s = interval_s
+        """Seconds between polls (a replay changes it to follow its speed)."""
         self._phase = GamePhase.IDLE
         self._since = clock()
         self._in_match = False
@@ -98,7 +99,7 @@ class GameWatcher:
                 await self.poll_once()
             except Exception:  # noqa: BLE001 - a background task logs and continues (§8)
                 _log.exception("game watcher poll failed")
-            await asyncio.sleep(self._interval_s)
+            await asyncio.sleep(self.interval_s)
 
     async def _read[T](self, source: str, read: Callable[[], Awaitable[T | None]]) -> T | None:
         """Read one source; a failure reads as "not answering" and is logged once per outage."""

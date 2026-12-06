@@ -5,6 +5,7 @@ identity field (names, PUUIDs, summoner IDs, aliases), is ignored and never stor
 read through a smaller model than allies, so that what the client hides about them cannot leak.
 """
 
+import re
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -12,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from wardlight.domain.champ_select import Ally, ChampSelect, Enemy, Position, SelectStage
 from wardlight.domain.errors import InvalidPayloadError
 
+_PHASE = re.compile(r"^[A-Za-z]{1,32}$")
 _MAX_PLAYERS = 16
 _MAX_BANS = 32
 _Id = Annotated[int, Field(ge=-1, le=1_000_000)]
@@ -75,14 +77,30 @@ def _ally(member: _AllyMember) -> Ally:
     )
 
 
-def to_champ_select(payload: object) -> ChampSelect:
-    """Map an LCU champion select session to the domain object (identities dropped)."""
+def to_phase(payload: object) -> str:
+    """The gameflow phase name (`Lobby`, `ChampSelect`, `InProgress`…)."""
+    if not isinstance(payload, str) or not _PHASE.match(payload):
+        raise InvalidPayloadError("LCU", "the gameflow phase is not a phase name")
+    return payload
+
+
+def _session(payload: object) -> _Session:
     try:
-        session = _Session.model_validate(payload)
+        return _Session.model_validate(payload)
     except ValidationError as exc:
         # The message names fields only; values (which may include names) are not echoed.
         fields = sorted({".".join(map(str, error["loc"])) for error in exc.errors()})
         raise InvalidPayloadError("LCU", f"champion select session, fields {fields}") from None
+
+
+def allow_listed_session(payload: object) -> dict[str, object]:
+    """The session in its raw shape with only the allow-listed fields: what a recording keeps."""
+    return _session(payload).model_dump(by_alias=True)
+
+
+def to_champ_select(payload: object) -> ChampSelect:
+    """Map an LCU champion select session to the domain object (identities dropped)."""
+    session = _session(payload)
     stage = session.timer.phase.upper()
     bans = [*session.bans.my_team_bans, *session.bans.their_team_bans]
     return ChampSelect(

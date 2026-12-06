@@ -9,12 +9,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from wardlight.adapters.inbound.api.errors import install_error_handlers
-from wardlight.adapters.inbound.api.routes import catalog, events, health, riot, secrets
+from wardlight.adapters.inbound.api.routes import (
+    catalog,
+    events,
+    health,
+    recordings,
+    riot,
+    secrets,
+)
 from wardlight.adapters.inbound.api.security import SecurityMiddleware, SecurityPolicy
 from wardlight.adapters.inbound.api.static import mount_web
 from wardlight.application.bus import EventBus
 from wardlight.application.catalog import CatalogService
 from wardlight.application.health import GetHealth
+from wardlight.application.recording import GameRecorder, Recordings
+from wardlight.application.replay import ReplayService
 from wardlight.application.riot import RiotGateway
 from wardlight.application.secrets import SecretStore
 from wardlight.domain.lifecycle import GamePhase
@@ -30,6 +39,9 @@ class ApiDependencies:
     current_phase: Callable[[], GamePhase]
     secrets: SecretStore
     riot: RiotGateway
+    recorder: GameRecorder
+    recordings: Recordings
+    replay: ReplayService
 
 
 def create_api(
@@ -57,6 +69,9 @@ def create_api(
     api.include_router(events.build_router(deps.bus, deps.current_phase, limiter), prefix="/api")
     api.include_router(secrets.build_router(deps.secrets), prefix="/api")
     api.include_router(riot.build_router(deps.riot), prefix="/api")
+    api.include_router(
+        recordings.build_router(deps.recorder, deps.recordings, deps.replay), prefix="/api"
+    )
     if web_dist is not None:
         mount_web(api, web_dist)
     api.add_middleware(SecurityMiddleware, policy=policy)
