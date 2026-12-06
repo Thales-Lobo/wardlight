@@ -121,6 +121,10 @@ flowchart LR
   every read, kept out of reprs and errors, and never stored. Requests ignore proxy settings
   (`trust_env=False`), so the credential never leaves the machine. A server whose certificate is not
   signed by Riot's CA is refused and reported (tested against real TLS servers with `trustme`).
+- The Live Client adapter sends one allow-listed `GET` (`allgamedata`), ignores proxy settings, and
+  checks the certificate's host name whenever it connects to `127.0.0.1`. Its payload is validated
+  with size limits on every list and string; player names are used only to find a slot and never
+  leave the adapter, and validation errors name fields, never values.
 - Everything from these APIs is untrusted data: escaped in the UI, delimited in prompts, never used in
   file paths or commands. RIOT_POLICY rules (no memory access, no automation, no hidden information)
   are enforced by guardrail tests.
@@ -259,8 +263,8 @@ scanning had none open):
 | CI-Tests | 9 | open until it closes itself | 23 of the last 25 merged pull requests ran CI; the two without (#24, #25) were merged before the CI workflow existed |
 | Maintained | 0 | open until it closes itself | The repository was created on 2026-11-29; the check fails for repositories younger than 90 days (until about 2027-02-27) |
 | Code-Review | 0 | **dismissed** (won't fix) | Personal project with one maintainer; GitHub does not let authors approve their own pull requests. Quality gates are CI (`ok` required), CodeQL and the agent's self-review |
-| Branch-Protection | 3 | **dismissed** (won't fix) | The missing items (required approvals, code-owner review, stale-review dismissal, last-push approval) need a second reviewer and would block every merge in a one-person project. `main` keeps the required `ok` check, no force pushes or deletion, linear history and PRs only. The one item that fits, requiring branches to be up to date before merging, is proposed to the maintainer (PLAN R11) |
+| Branch-Protection | 3 | **dismissed** (won't fix) | The missing items (required approvals, code-owner review, stale-review dismissal, last-push approval) need a second reviewer and would block every merge in a one-person project. `main` keeps the required `ok` check, no force pushes or deletion, linear history and PRs only. The one item that fits, requiring branches to be up to date before merging, is on since 2026-12-06 |
 | CII-Best-Practices | 0 | **dismissed** (won't fix for now) | The OpenSSF Best Practices badge is a self-assessment questionnaire; optional, and worth doing before the SignPath application ([`CODE_SIGNING.md`](CODE_SIGNING.md)) |
 
 Dismissals are done by the maintainer: the agent's rules deny `gh api` calls that change state
-(B10).
+(B10). The three above were dismissed on 2026-12-06 (PLAN R11).

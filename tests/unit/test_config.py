@@ -100,3 +100,23 @@ def test_lcu_location_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.lcu_host == "host.docker.internal"
     with pytest.raises(ValidationError):
         Settings(_env_file=None, lcu_host="evil.example/path?")
+
+
+def test_live_client_url_and_poll_interval_are_configurable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert Settings(_env_file=None).live_client_url == "https://127.0.0.1:2999"
+    monkeypatch.setenv("WARDLIGHT_LIVE_CLIENT_URL", "https://host.docker.internal:2999")
+    monkeypatch.setenv("WARDLIGHT_POLL_INTERVAL_S", "0.5")
+    settings = Settings(_env_file=None)
+    assert settings.live_client_url == "https://host.docker.internal:2999"
+    assert settings.poll_interval_s == 0.5
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["http://127.0.0.1:2999", "https://127.0.0.1:2999/path", "https://user@127.0.0.1", "file:///x"],
+)
+def test_live_client_url_must_be_a_bare_https_origin(url: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, live_client_url=url)

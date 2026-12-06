@@ -16,7 +16,7 @@ from typing import Final
 
 import httpx2
 
-from wardlight.adapters.outbound.game.tls import certificate_rejected, riot_tls_context
+from wardlight.adapters.outbound.game.tls import certificate_rejection, riot_tls_context
 from wardlight.adapters.outbound.lcu.lockfile import Lockfile, read_lockfile
 from wardlight.adapters.outbound.lcu.models import to_champ_select
 from wardlight.domain.champ_select import ChampSelect
@@ -83,8 +83,7 @@ class LcuClient:
         try:
             response = await http.get(path)
         except httpx2.ConnectError as exc:
-            if certificate_rejected(exc):
-                reason = "certificate not signed by Riot (riotgames.pem)"
+            if reason := certificate_rejection(exc):
                 raise SourceUnavailableError("LCU", reason) from None
             return None  # stale lockfile: the client is closing or crashed
         except httpx2.TimeoutException:

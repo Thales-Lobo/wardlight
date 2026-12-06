@@ -186,3 +186,14 @@ def test_console_format_is_redacted(log_file: Path, capsys: pytest.CaptureFixtur
     )
     written(log_file)
     assert SHAPELESS_TOKEN not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"), [("INFO", logging.WARNING), ("DEBUG", logging.DEBUG)]
+)
+def test_per_request_http_logs_show_only_at_debug(
+    log_file: Path, level: str, expected: int
+) -> None:
+    """The game sources are polled every second: one line per request would flood the logs."""
+    configure_logging(level=level, fmt="json", log_dir=log_file.parent, redactor=SecretRedactor([]))
+    assert logging.getLogger("httpx2").level == expected

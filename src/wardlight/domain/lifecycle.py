@@ -30,19 +30,32 @@ class Observation:
 
     `client_phase` is the LCU gameflow phase, or None when the client is not reachable.
     `game_time_s` is the Live Client game clock, or None when no game answers.
+    `game_ended` is true once the game announced its end (the end screen may still be showing).
     """
 
     client_phase: str | None
     game_time_s: float | None
+    game_ended: bool = False
 
     @property
     def game_running(self) -> bool:
-        """The Live Client answers with a game clock past zero."""
-        return self.game_time_s is not None and self.game_time_s > 0
+        """The Live Client answers with a game clock past zero, and the game has not ended."""
+        return self.game_time_s is not None and self.game_time_s > 0 and not self.game_ended
+
+
+def live_game_possible(client_phase: str | None) -> bool:
+    """Whether a game may be running, given the client's phase.
+
+    Not while the client says it is home, in a lobby or in champion select, so the Live Client
+    need not be asked then. Unknown phases and an unreachable client leave it possible.
+    """
+    return client_phase not in _LOBBY | _HOME | {"ChampSelect"}
 
 
 def next_phase(current: GamePhase, observation: Observation, seconds_in_phase: float) -> GamePhase:
     """The phase after `observation`, given the current one and how long it has lasted."""
+    if observation.game_ended:
+        return GamePhase.POST_GAME
     if observation.game_running:
         return GamePhase.IN_GAME
     if observation.client_phase is None:

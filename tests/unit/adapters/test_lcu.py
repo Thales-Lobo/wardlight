@@ -1,4 +1,3 @@
-import ast
 import base64
 import dataclasses
 import json
@@ -10,6 +9,7 @@ import httpx2
 import pytest
 
 from tests.conftest import REPO_ROOT
+from tests.unit.adapters.read_only import assert_no_write_path
 from wardlight.adapters.outbound.lcu import client as lcu_client
 from wardlight.adapters.outbound.lcu.client import (
     ALLOWED_PATHS,
@@ -278,23 +278,7 @@ async def test_only_allow_listed_gets_are_ever_sent(tmp_path: Path) -> None:
 
 
 def test_adapter_code_has_no_write_path() -> None:
-    package = Path(lcu_client.__file__).parent
-    forbidden = {"post", "put", "patch", "delete", "request", "send", "stream", "build_request"}
-    writes = {"write_text", "write_bytes", "unlink", "rename", "replace", "chmod", "touch"}
-    for module in package.glob("*.py"):
-        for node in ast.walk(ast.parse(module.read_text("utf-8"))):
-            if isinstance(node, ast.Attribute):
-                assert node.attr not in forbidden, f"{module.name}: .{node.attr}"
-                assert node.attr not in writes, f"{module.name}: .{node.attr}"
-            calls_open = (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "open"
-            )
-            if calls_open:
-                assert isinstance(node, ast.Call)
-                modes = [a.value for a in node.args if isinstance(a, ast.Constant)]
-                assert modes == ["rb"], f"{module.name}: open{modes}"
+    assert_no_write_path(Path(lcu_client.__file__).parent)
 
 
 async def test_the_lockfile_is_never_changed(tmp_path: Path) -> None:

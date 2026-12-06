@@ -1,1 +1,1 @@
-"""Game sources: League client (LCU, #14) and Live Client Data API (#13)."""
+"""TLS shared by the game sources: the League client (LCU) and the Live Client Data API."""

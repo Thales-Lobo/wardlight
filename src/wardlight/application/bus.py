@@ -2,7 +2,8 @@
 
 `publish` never blocks: each subscription has its own queue. Handler subscriptions run in their own
 task, so a slow feature never delays the watcher, and a failing handler is logged, never propagated.
-Streams (SSE) read their queue directly and may drop their oldest event when they fall behind.
+Handlers of snapshot events (`LiveTick`) and streams (SSE) have bounded queues and drop their oldest
+event when they fall behind; handlers of other events never miss one.
 """
 
 import asyncio
@@ -11,10 +12,11 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import suppress
 from typing import cast
 
-from wardlight.application.events import Event
+from wardlight.application.events import SNAPSHOT_EVENTS, Event
 
 _log = logging.getLogger(__name__)
 STREAM_QUEUE_SIZE = 64
+SNAPSHOT_QUEUE_SIZE = 4
 
 type Handler[E: Event] = Callable[[E], Awaitable[None]]
 
@@ -62,9 +64,14 @@ class EventBus:
         self._tasks: list[asyncio.Task[None]] = []
 
     def subscribe[E: Event](self, event_type: type[E], handler: Handler[E]) -> None:
-        """Run `handler` for every event of this type (in order, in its own task, from `start`)."""
-        types = (cast("type[Event]", event_type),)
-        subscription = Subscription(self, types, maxsize=0, drop_oldest=False)
+        """Run `handler` for every event of this type (in order, in its own task, from `start`).
+
+        For snapshot events the handler may skip stale ones: it always gets the newest.
+        """
+        kind = cast("type[Event]", event_type)
+        snapshots = kind in SNAPSHOT_EVENTS
+        maxsize = SNAPSHOT_QUEUE_SIZE if snapshots else 0
+        subscription = Subscription(self, (kind,), maxsize=maxsize, drop_oldest=snapshots)
         self._subscriptions.append(subscription)
         self._handlers.append((subscription, cast("Handler[Event]", handler)))
 
