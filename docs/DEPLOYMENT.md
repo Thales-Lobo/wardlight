@@ -53,6 +53,12 @@ Windows, Ollama for Windows (`127.0.0.1:11434`). All three listen on Windows `12
   Releases attach the signed installer, its `.sig` and `.sha256`, `latest.json` and a CycloneDX SBOM
   (`wardlight-<version>-sbom.cdx.json`). The release build uses no caches and runs in the `release`
   environment, the only place that holds the updater signing key (`docs/SECURITY_MODEL.md` §4).
+- Release flow: release-please keeps one release PR open with the changelog and the next version in
+  every version file (`release-please-config.json`, including `info.version` of the committed OpenAPI
+  schema). Only the maintainer merges it, since merging publishes a public release. The PR is opened
+  with `GITHUB_TOKEN`, so GitHub holds its `pull_request` runs for approval ("Action required"); the
+  release workflow instead dispatches `CI` on the PR branch, and that run provides the required `ok`
+  check. The held runs can be ignored, and approving them does no harm.
 
 ## 2. Docker (development, CI, self-hosting)
 
