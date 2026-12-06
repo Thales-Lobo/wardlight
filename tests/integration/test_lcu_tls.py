@@ -44,6 +44,7 @@ def lcu_server(configure: Callable[[ssl.SSLContext], None]) -> Iterator[int]:
     """An HTTPS server on 127.0.0.1 that answers like the LCU's gameflow phase."""
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Phase)
     context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     configure(context)
     server.socket = context.wrap_socket(server.socket, server_side=True)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -120,6 +121,7 @@ async def test_a_certificate_without_authority_key_identifier_is_accepted(tmp_pa
     ca_pem, configure = riot_like_chain(tmp_path)
     with lcu_server(configure) as port:
         strict = ssl.create_default_context(cadata=ca_pem.decode())
+        strict.minimum_version = ssl.TLSVersion.TLSv1_2
         strict.check_hostname = False
         with pytest.raises(ssl.SSLCertVerificationError, match="Authority Key Identifier"):
             await asyncio.to_thread(_handshake, port, strict)
@@ -149,6 +151,7 @@ def test_the_context_trusts_only_riots_ca_and_keeps_chain_verification() -> None
     assert context.verify_mode is ssl.CERT_REQUIRED
     assert context.check_hostname is False
     assert not context.verify_flags & ssl.VERIFY_X509_STRICT
+    assert context.minimum_version is ssl.TLSVersion.TLSv1_2
     assert len(context.get_ca_certs()) == 1
     strict = riot_tls_context(REPO_ROOT / "certs" / "riotgames.pem", check_hostname=True)
     assert strict.check_hostname

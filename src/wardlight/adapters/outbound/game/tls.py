@@ -13,6 +13,7 @@ def riot_tls_context(ca_path: Path, *, check_hostname: bool) -> ssl.SSLContext:
     3.13) is off because the client's certificate has no Authority Key Identifier.
     """
     context = ssl.create_default_context(cafile=str(ca_path))
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.check_hostname = check_hostname
     context.verify_flags &= ~ssl.VERIFY_X509_STRICT
     return context
