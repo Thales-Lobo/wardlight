@@ -62,7 +62,26 @@
     "running": "Running",
     "version": "Version",
     "runtime": "Runtime",
-    "unreachable": "The backend is not answering. Restart Wardlight; if it keeps failing, open the logs folder."
+    "unreachable": "The backend is not answering. Restart Wardlight; if it keeps failing, open the logs folder.",
+    "riotKey": {
+      "title": "Riot API key",
+      "check": "Check now",
+      "checking": "Checking…",
+      "checkedAt": "checked {{time}}",
+      "states": {
+        "missing": "Not set",
+        "unchecked": "Not checked yet",
+        "valid": "Accepted by Riot",
+        "rejected": "Refused by Riot"
+      },
+      "fixes": {
+        "missing": "Needed for post-game reviews. Get a key at developer.riotgames.com and paste it below.",
+        "unchecked": "Wardlight checks the key when it starts and after you paste one. Use Check now to ask Riot.",
+        "valid": "Post-game reviews can fetch your matches.",
+        "rejected": "The key is invalid, expired or revoked. Development keys expire every 24 hours: get a new one at developer.riotgames.com and paste it below."
+      },
+      "fromEnvironment": "This key is set by an environment variable or a Docker secret: change it there and restart Wardlight."
+    }
   },
   "startup": {
     "starting": "Starting Wardlight…",
@@ -99,5 +118,11 @@
       "removed": "Removed.",
       "failed": "Not saved: {{reason}}"
     }
+  },
+  "riotKeyBanner": {
+    "title": "Riot refused your API key",
+    "body": "Post-game reviews cannot fetch your matches. Development keys expire every 24 hours: get a new one at developer.riotgames.com and paste it here.",
+    "bodyEnvironment": "Post-game reviews cannot fetch your matches. The key is set by an environment variable or a Docker secret: replace it there and restart Wardlight.",
+    "hide": "Hide"
   }
 }

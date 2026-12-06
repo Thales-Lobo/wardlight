@@ -94,6 +94,57 @@
         "title": "IconKind",
         "type": "string"
       },
+      "RiotKeyOut": {
+        "description": "What the UI shows about the Riot API key (never the key).",
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Riot last answered about this key",
+            "title": "Checked At"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last check could not finish",
+            "title": "Detail"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RiotKeyState"
+          }
+        },
+        "required": [
+          "state",
+          "checked_at",
+          "detail"
+        ],
+        "title": "RiotKeyOut",
+        "type": "object"
+      },
+      "RiotKeyState": {
+        "description": "What is known about the Riot API key in use.",
+        "enum": [
+          "missing",
+          "unchecked",
+          "valid",
+          "rejected"
+        ],
+        "title": "RiotKeyState",
+        "type": "string"
+      },
       "SecretIn": {
         "description": "A new secret value. Validation errors never echo it.",
         "properties": {
@@ -329,6 +380,48 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/riot/key": {
+      "get": {
+        "operationId": "getRiotKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiotKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Key",
+        "tags": [
+          "riot"
+        ]
+      }
+    },
+    "/api/riot/key/check": {
+      "post": {
+        "operationId": "checkRiotKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiotKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check Key",
+        "tags": [
+          "riot"
         ]
       }
     },

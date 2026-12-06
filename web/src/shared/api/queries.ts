@@ -7,10 +7,13 @@ import type { components } from "./schema";
 export type Health = components["schemas"]["HealthOut"];
 export type SecretStatus = components["schemas"]["SecretStatusOut"];
 export type SecretName = SecretStatus["name"];
+export type RiotKey = components["schemas"]["RiotKeyOut"];
+export type RiotKeyState = RiotKey["state"];
 
 export const queryKeys = {
   health: ["health"] as const,
   secrets: ["secrets"] as const,
+  riotKey: ["riot-key"] as const,
 };
 
 /** Backend liveness, version and runtime mode. */
@@ -64,7 +67,11 @@ export function useSetSecret() {
       if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.secrets }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.secrets }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.riotKey }),
+      ]),
   });
 }
 
@@ -80,6 +87,41 @@ export function useDeleteSecret() {
       if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.secrets }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.secrets }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.riotKey }),
+      ]),
+  });
+}
+
+/** What is known about the Riot API key: missing, unchecked, valid or rejected (never the key). */
+export function useRiotKey() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.riotKey,
+    queryFn: async (): Promise<RiotKey> => {
+      const { data, error, response } = await api.GET("/api/riot/key");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Ask Riot now whether the key works. */
+export function useCheckRiotKey() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<RiotKey> => {
+      const { data, error, response } = await api.POST("/api/riot/key/check");
+      if (data === undefined) throw new ApiError(response.status, detailOf(error, response.status));
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.riotKey, data);
+    },
   });
 }

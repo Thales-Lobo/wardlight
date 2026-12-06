@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 
 import { useHealth } from "../../shared/api/queries";
 import { Card, type CardStatus } from "../../shared/ui/Card";
+import { RiotKeyCard } from "./RiotKeyCard";
 
-/** System page: the doctor's checks land here in M1; for now, backend health. */
+/** System page: backend health and the Riot API key; the doctor's checks join them (#17). */
 export function SystemPage() {
   const { t } = useTranslation();
   const health = useHealth();
@@ -28,6 +29,7 @@ export function SystemPage() {
           </dl>
         )}
       </Card>
+      <RiotKeyCard />
     </div>
   );
 }

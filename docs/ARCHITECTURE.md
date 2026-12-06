@@ -338,7 +338,13 @@ web/src/
   exponential backoff and jitter (tenacity), and translates `httpx2` and status errors
   into domain errors. No bare `except`; no adapter lets a third-party exception escape.
 - The Riot API adapter has a rate-limited queue per routing value that honors `X-App-Rate-Limit`,
-  `X-Method-Rate-Limit` and `Retry-After`.
+  `X-Method-Rate-Limit` and `Retry-After` (`adapters/outbound/riot_api/rate_limit.py`): one sliding
+  log of send times per application limit (routing value) and per method limit, starting from the
+  development key limits (20 per second, 100 per 2 minutes) and replaced by the limits each response
+  announces. Requests wait in one FIFO queue per routing value until every window has room. A `429`
+  pauses the limit it names; a pause up to 10 s is waited for and retried, a longer one reaches the
+  caller as `RateLimitedError`. Timeouts, connection errors and `5xx` are retried up to three
+  attempts with exponential backoff and jitter; `401`/`403` become `AuthError` and are never retried.
 - Background tasks catch, log and continue; the UI shows each card's own error state.
 
 ## 9. Security mechanisms
